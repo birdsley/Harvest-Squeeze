@@ -1,0 +1,74 @@
+"""Run with: python -m pytest -q"""
+import datetime as dt
+import io
+
+import numpy as np
+import pandas as pd
+import pytest
+from PIL import Image
+
+from pipeline import geo, satellite, sources
+
+
+@pytest.fixture(scope="module")
+def counties():
+    return geo.load_counties()
+
+
+def test_centroids_match_known_places(counties):
+    c = geo.centroids(counties)
+    assert len(c) > 3100
+    for fips, lat, lon in [("17113", 40.49, -88.85), ("19153", 41.69, -93.57), ("01003", 30.7, -87.7)]:
+        assert geo.miles(c.lat[fips], c.lon[fips], lat, lon) < 10
+
+
+def test_distance_known_city_pair():
+    assert abs(geo.miles(41.878, -87.630, 38.627, -90.199) - 262) < 5      # Chicago to St. Louis
+
+
+def test_county_means_ignore_cloud(counties):
+    index, fips = geo.county_index(counties, 1200, 529)
+    grid = np.full(index.shape, 0.5)
+    grid[:, ::2] = np.nan
+    assert geo.county_means(grid, index, fips).loc["19153"] == pytest.approx(0.5)
+    assert geo.county_means(np.full(index.shape, np.nan), index, fips).isna().all()
+
+
+def test_ndvi_waits_for_the_season():
+    assert satellite.vegetation_day(dt.date(2026, 12, 31)) == dt.date(2026, 8, 15)
+    assert satellite.vegetation_day(dt.date(2027, 2, 1)) == dt.date(2026, 8, 15)
+    assert satellite.vegetation_day(dt.date(2027, 7, 4)) == dt.date(2027, 7, 4)
+    assert satellite.dekad(dt.date(2027, 2, 25)) == (dt.date(2027, 2, 21), dt.date(2027, 2, 28))
+
+
+class FakeCopernicus:
+    """Returns raw NDVI 170 (0.60) this year and 195 (0.70) in earlier years."""
+
+    def post(self, url, json=None, data=None, **kw):
+        if data:
+            return type("R", (), {"ok": True, "raise_for_status": lambda s: None, "json": lambda s: {"access_token": "t"}})()
+        year = json["input"]["data"][0]["dataFilter"]["timeRange"]["from"][:4]
+        raw = np.full((json["output"]["height"], json["output"]["width"]), 170 if year == "2026" else 195, "uint8")
+        raw[:, :600] = 255                                     # the west is under cloud
+        buf = io.BytesIO()
+        Image.fromarray(raw).save(buf, "PNG")
+        return type("R", (), {"ok": True, "content": buf.getvalue(), "headers": {}})()
+
+
+def test_satellite_compares_with_normal(counties, monkeypatch):
+    monkeypatch.setenv("CDSE_CLIENT_ID", "x")
+    monkeypatch.setenv("CDSE_CLIENT_SECRET", "x")
+    monkeypatch.setattr(satellite.requests, "Session", FakeCopernicus)
+    df, date = satellite.fetch("ndvi", counties, dt.date(2026, 12, 31))
+    assert date == "2026-08-20"
+    assert df.loc["19153"].tolist() == pytest.approx([0.6, -0.1])
+    assert np.isnan(df.ndvi["06037"])
+
+
+def test_parsers():
+    s, date = sources.parse_drought(pd.DataFrame({"mapDate": ["20261222", "20261229"], "fips": [1001, 1001], "d1": ["5", "40.5"]}))
+    assert (s["01001"], date) == (40.5, "2026-12-29")
+    rows = pd.DataFrame({"state_fips_code": "19", "county_code": ["153"] * 4 + ["998"], "year": [2022, 2023, 2024, 2025, 2025],
+                         "Value": ["200", "(D)", "210", "220", "1"]})
+    y, year = sources.parse_yields(rows)
+    assert (y.to_dict(), year) == ({"19153": 210.0}, "2025")
