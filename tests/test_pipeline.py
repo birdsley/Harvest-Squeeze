@@ -65,6 +65,21 @@ def test_satellite_compares_with_normal(counties, monkeypatch):
     assert np.isnan(df.ndvi["06037"])
 
 
+def test_normal_survives_two_missing_years(counties, monkeypatch):
+    monkeypatch.setattr(satellite, "get_token", lambda s: "t")
+    gaps = {2025}
+
+    def grid(session, token, product, start, end):
+        w, h = satellite.PRODUCTS[product]["size"]
+        return np.full((h, w), np.nan if start.year in gaps else 60.0 if start.year == 2026 else 50.0)
+
+    monkeypatch.setattr(satellite, "fetch_grid", grid)
+    gaps.add(2024)
+    assert satellite.fetch("soil", counties, dt.date(2026, 12, 31))[0].soil_diff["19153"] == 10
+    gaps.add(2023)
+    assert np.isnan(satellite.fetch("soil", counties, dt.date(2026, 12, 31))[0].soil_diff["19153"])
+
+
 def test_parsers():
     s, date = sources.parse_drought(pd.DataFrame({"mapDate": ["20261222", "20261229"], "fips": [1001, 1001], "d1": ["5", "40.5"]}))
     assert (s["01001"], date) == (40.5, "2026-12-29")

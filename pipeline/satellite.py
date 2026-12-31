@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 TOKEN_URL = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
 PROCESS_URL = "https://sh.dataspace.copernicus.eu/api/v1/process"
 BASELINE_YEARS = 5
+MIN_YEARS = 3                         # fewer past readings than this is not a "normal"
 SEASON = range(5, 10)                 # May to September: the only months NDVI describes corn and soybeans
 
 # decode(raw byte) -> physical value. Raw bytes above max_raw are flags (water, cloud, missing).
@@ -104,5 +105,6 @@ def fetch(product: str, counties: dict, today: dt.date) -> tuple[pd.DataFrame, s
     for back in range(1, BASELINE_YEARS + 1):
         a, b = dekad(dt.date(start.year - back, start.month, start.day))
         past.append(geo.county_means(fetch_grid(session, token, product, a, b), index, fips))
-    normal = pd.concat(past, axis=1).mean(axis=1, skipna=False)
+    past = pd.concat(past, axis=1)                      # frozen ground hides soil moisture in some winters
+    normal = past.mean(axis=1).where(past.notna().sum(axis=1) >= MIN_YEARS)
     return pd.DataFrame({product: now.round(3), f"{product}_diff": (now - normal).round(3)}), end.isoformat()

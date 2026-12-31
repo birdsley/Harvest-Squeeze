@@ -90,6 +90,7 @@ function drawMap() {
   const fill = i => L.keys.length === 3 ? DRY[i] : DIV[i];
   const keys = any ? L.keys.map((k, i) => el('span', {}, Object.assign(el('i'), {style: `background:var(--${fill(i)})`}), k)) : [];
   if (any && !L.feed) keys.push(el('span', {}, Object.assign(el('i'), {style: 'background:var(--none)'}), 'No USDA yield published'));
+  if (any && L.feed) keys.push(el('span', {}, Object.assign(el('i'), {style: 'background:var(--none)'}), S.layer === 'soil' ? 'No reading, often frozen ground' : 'No reading'));
   if (any && L.outlets) keys.push(el('span', {textContent: 'Dots are crushers and export terminals'}));
   if (any && L.feed) keys.push(el('span', {textContent: `As of ${day(F[L.feed].date)}`}));
   $('legend').replaceChildren(...keys);
