@@ -2,6 +2,7 @@
 import datetime as dt
 import io
 import os
+import re
 
 import pandas as pd
 import requests
@@ -63,14 +64,16 @@ def parse_drought(df: pd.DataFrame):
 
 def county_yields(crop: str, last_year: int):
     """Five-year average county yield from NASS QuickStats (needs USDA_API_KEY)."""
-    params = {"key": os.environ["USDA_API_KEY"], "format": "JSON", "source_desc": "SURVEY",
+    key = os.environ["USDA_API_KEY"].strip()
+    params = {"key": key, "format": "JSON", "source_desc": "SURVEY",
               "commodity_desc": {"corn": "CORN", "soybean": "SOYBEANS"}[crop], "statisticcat_desc": "YIELD",
               "agg_level_desc": "COUNTY", "prodn_practice_desc": "ALL PRODUCTION PRACTICES",
               "unit_desc": "BU / ACRE", "year__GE": last_year - 4}
     try:
         rows = _get("https://quickstats.nass.usda.gov/api/api_GET/", params).json()["data"]
-    except requests.HTTPError as exc:                  # the message would carry the key in its URL
-        raise RuntimeError(f"NASS {crop} yields: HTTP {exc.response.status_code}") from None
+    except requests.HTTPError as exc:                  # the default message carries the key in its URL
+        why = re.sub(r"<[^>]*>|\s+", " ", exc.response.text.replace(key, "***"))[:300]
+        raise RuntimeError(f"NASS {crop} yields: HTTP {exc.response.status_code} {why}") from None
     return parse_yields(pd.DataFrame(rows))
 
 

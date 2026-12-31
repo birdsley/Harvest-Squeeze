@@ -94,6 +94,9 @@ def main():
             "counties": dict(zip(clean.index, clean.values.tolist()))}
     OUT.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
     log.info("wrote %s (%d counties, %.0f KB)", OUT, len(clean), OUT.stat().st_size / 1024)
+    numeric = table[[c for cols in COUNTY_FEEDS.values() for c in cols]].astype(float)
+    log.info("county values\n%s", numeric.describe().T.round(3).to_string())
+    log.info("state averages\n%s", numeric.groupby(table.index.str[:2]).mean().round(2).to_string())
     log.info("feeds: %s", {k: v["status"] for k, v in feeds.items()})
 
 
