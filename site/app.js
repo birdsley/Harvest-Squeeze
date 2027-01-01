@@ -320,7 +320,7 @@ function drawOutlook(c, f) {
     ...sorted.map(w => row('', w.name, reading(w.k, f), [bar(w.from, w.to, w.v < 0 ? 'down' : 'up')], bu(w.v))),
     row('last', 'Outlook', `Eight times in ten it lands between ${f.low.toFixed(0)} and ${f.high.toFixed(0)}`, [dot(f.forecast)], f.forecast.toFixed(0))));
   const usda = states[c.fips.slice(0, 2)]?.[S.crop + '_yield'];
-  if (usda && A.state_yield_year === O.year) box.push(el('p', {className: 'fine', textContent: `USDA's November forecast for all of ${stateNames.get(c.fips.slice(0, 2))} is ${usda} bushels.`}));
+  if (usda && A.state_yield_year === O.year) box.push(el('p', {className: 'fine', textContent: `Across ${stateNames.get(c.fips.slice(0, 2))} this model averages ${outlookMean([...counties.values()].filter(o => o.fips.startsWith(c.fips.slice(0, 2))))?.forecast.toFixed(0) ?? 'no'} bushels. USDA's November forecast for the state is ${usda}.`}));
   box.push(el('p', {className: 'fine', textContent: `Tested on ${O.test ?? 'past seasons'}: it beat the trend in ${past.won} of ${past.seasons} seasons and missed by ${past.miss} bushels in a typical county, against ${past.miss_trend} for the trend.${S.crop === 'soybean' ? ' Soybeans are the less certain of the two crops.' : ''}`}));
   return box;
 }
