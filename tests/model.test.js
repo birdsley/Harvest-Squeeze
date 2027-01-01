@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const {margin, haulPerBushel} = require('../site/model.js');
+const {margin, haulPerBushel, milesBetween, costHistory, recentGap} = require('../site/model.js');
 const a = require('../data/reference/assumptions.json');
 const s = {crop: 'corn', price: 4.82, diesel: 4.708, dieselBase: 4.708, fert: 0, yield: 0, rent: 0, full: true};
 const us = {yield: 179.6, rent: a.costs.corn.land_us, miles: 30};
@@ -22,4 +22,14 @@ test('each squeeze moves the margin the right way', () => {
 test('hauling rises with distance, and no yield means no answer', () => {
   assert.ok(haulPerBushel(100, 4, a.haul) > haulPerBushel(50, 4, a.haul));
   assert.strictEqual(margin({}, s, a), null);
+});
+test('distance matches a known pair', () => assert.ok(Math.abs(milesBetween(41.878, -87.63, 38.627, -90.199) - 262) < 5));
+test('county cost swaps land for its own rent, and skips years with no rent nearby', () => {
+  const region = {2018: [700, 200], 2024: [900, 230], 2025: [950, 240]};
+  assert.deepStrictEqual(costHistory(region, {2023: 310}), [[2024, 980], [2025, 1020]]);
+  assert.deepStrictEqual(costHistory(region, undefined), []);
+});
+test('recent gap uses shared years only', () => {
+  const g = recentGap([[2020, 10], [2021, 12], [2022, 14], [2023, 9]], [[2021, 10], [2022, 10], [2023, 10]]);
+  assert.deepStrictEqual([g.years, g.wins, g.from, +g.gap.toFixed(3)], [3, 2, 2021, 1.667]);
 });

@@ -69,7 +69,8 @@ def parse_ethanol(raw: pd.DataFrame) -> pd.DataFrame:
 
 def _town(s: pd.Series) -> pd.Series:
     s = s.str.lower().str.replace(r"\bsaint\b", "st", regex=True).str.replace(r"\bmount\b", "mt", regex=True)
-    s = s.str.replace(r"\bft\b", "fort", regex=True).replace({"fairibault": "faribault", "bringham lake": "bingham lake"})
+    s = s.str.replace(r"\bft\b", "fort", regex=True).replace({"fairibault": "faribault", "bringham lake": "bingham lake",
+                                                                "jewell": "jewell junction", "steamboat": "steamboat rock"})
     return s.str.replace(r"[^a-z ]", "", regex=True).str.replace(r"\s+", "", regex=True)
 
 

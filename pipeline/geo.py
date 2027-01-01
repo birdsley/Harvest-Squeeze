@@ -43,14 +43,15 @@ def _area_centroid(r):
 
 
 def centroids(counties: dict) -> pd.DataFrame:
-    """Area-weighted centre of each county's outer rings."""
+    """Area-weighted centre of each county, and the average miles from there to a field inside it."""
     rows = []
     for fips, c in counties.items():
         parts = [_area_centroid(p[0]) for p in c["rings"]]
         w = np.array([a for a, _ in parts]) + 1e-12      # the smallest cities collapse to zero area
         lon, lat = np.average([p for _, p in parts], axis=0, weights=w)
-        rows.append((fips, lat, lon))
-    return pd.DataFrame(rows, columns=["fips", "lat", "lon"]).set_index("fips")
+        square_miles = w.sum() * 69.09 ** 2 * np.cos(np.radians(lat))
+        rows.append((fips, lat, lon, 0.38 * np.sqrt(square_miles)))
+    return pd.DataFrame(rows, columns=["fips", "lat", "lon", "across"]).set_index("fips")
 
 
 def miles(lat1, lon1, lat2, lon2):
@@ -71,10 +72,22 @@ def load_outlets() -> pd.DataFrame:
                          "lat": df["Lat"].astype(float), "lon": df["Long"].astype(float)}).reset_index(drop=True)
 
 
-def nearest_outlet(cent: pd.DataFrame, outlets: pd.DataFrame) -> pd.DataFrame:
-    """Straight-line miles to, and row number of, the nearest soybean outlet."""
+def load_ethanol() -> pd.DataFrame:
+    """Ethanol plants in the same shape as load_outlets(), with capacity in million gallons a year."""
+    df = pd.read_csv(ROOT / "reference/ethanol.csv")
+    return pd.DataFrame({"label": df.company + ", " + df.city + ", " + df.state, "kind": "ethanol plant",
+                         "lat": df.lat, "lon": df.lon, "capacity": df.capacity})
+
+
+def nearest_outlet(cent: pd.DataFrame, outlets: pd.DataFrame, crop: str) -> pd.DataFrame:
+    """Straight-line miles to, and row number of, the nearest place that buys the crop.
+
+    A buyer at the very centre still means a drive from the average field, so miles never go below that.
+    """
+    kinds = {"corn": ["ethanol plant", "export terminal"], "soybean": ["crusher", "export terminal"]}[crop]
+    outlets = outlets[outlets["kind"].isin(kinds)]
     d = miles(cent.lat.values[:, None], cent.lon.values[:, None], outlets.lat.values, outlets.lon.values)
-    return pd.DataFrame({"outlet_mi": d.min(1).round(1), "outlet": d.argmin(1)}, index=cent.index)
+    return pd.DataFrame({f"{crop}_mi": np.maximum(d.min(1), cent["across"]).round(1), f"{crop}_outlet": outlets.index[d.argmin(1)]}, index=cent.index)
 
 
 def county_index(counties: dict, width: int, height: int):

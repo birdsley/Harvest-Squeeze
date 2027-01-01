@@ -27,13 +27,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Get reference data
+        run: git fetch -q --depth 1 origin reference-data && mkdir reference && git archive FETCH_HEAD | tar x -C reference
       - run: pip install -r pipeline/requirements.txt pytest
       - run: python -m pytest -q && node --test tests/*.test.js
       - name: Build data
         env:
           CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
           CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
-          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
         run: python -m pipeline.build --previous https://birdsley.github.io/Harvest-Squeeze/data/latest.json
       - name: Report which feeds loaded
         run: python -c "import json; [print('-', k, v['status'], v['date'] or '') for k, v in json.load(open('site/data/latest.json'))['feeds'].items()]" >> "$GITHUB_STEP_SUMMARY"

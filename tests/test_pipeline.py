@@ -83,10 +83,14 @@ def test_normal_survives_two_missing_years(counties, monkeypatch):
 def test_parsers():
     s, date = sources.parse_drought(pd.DataFrame({"mapDate": ["20261222", "20261229"], "fips": [1001, 1001], "d1": ["5", "40.5"]}))
     assert (s["01001"], date) == (40.5, "2026-12-29")
-    rows = pd.DataFrame({"state_fips_code": "19", "county_code": ["153"] * 4 + ["998"], "year": [2022, 2023, 2024, 2025, 2025],
-                         "Value": ["200", "(D)", "210", "220", "1"]})
-    y, year = sources.parse_yields(rows)
-    assert (y.to_dict(), year) == ({"19153": 210.0}, "2025")
+
+
+def test_five_year_yield(tmp_path, monkeypatch):
+    (tmp_path / "reference/history").mkdir(parents=True)
+    (tmp_path / "reference/history/19.json").write_text('{"19153": {"corn": {"2019": 1, "2021": 200, "2023": 210, "2025": 220}}, "19001": {"corn": {"2025": 5}}}')
+    monkeypatch.setattr(sources, "ROOT", tmp_path)
+    s, year = sources.county_yields("corn")
+    assert (s.to_dict(), year) == ({"19153": 210.0}, "2025")
 
 
 def test_reference_parsers():
