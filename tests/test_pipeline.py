@@ -111,3 +111,10 @@ def test_county_picture_lines_up(counties):
     x, y = reference.mercator(np.array(-88.99), np.array(40.48))           # Bloomington
     assert inside[int((box[3] - y) / (box[3] - box[1]) * h), int((x - box[0]) / (box[2] - box[0]) * w)]
     assert not inside[0, 0]
+
+
+def test_cost_factors_compare_region_with_us():
+    rows = [(r, y, item, v) for y in (2023, 2024, 2025) for r, fert, rep in (("U.S. total", 200, 50), ("Prairie Gateway", 100, 60))
+            for item, v in (("Fertilizer  ", fert), ("Repairs", rep), ("Opportunity cost of land", 999))]
+    df = pd.DataFrame(rows, columns=["Region", "Year", "Item", "Value"]).assign(Units="dollars per planted acre")
+    assert reference.cost_factors(df) == {"Prairie Gateway": {"fertilizer": 0.5, "other_operating": 1.2}}
