@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvest Squeeze</title>
+<meta name="claude:search" content="Interactive US county map of corn and soybean profit per acre. Pick a county to see costs stack up against crop value, and move sliders for grain price, diesel, fertilizer, yield and rent. Also has layers for hauling cost, satellite crop vigor, soil moisture and drought. White map beside a solid yellow or green panel.">
+<link rel="preload" href="vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-crop="corn">
+<header>
+  <strong class="brand">Harvest Squeeze</strong>
+  <fieldset class="seg" id="crop"><legend class="sr">Crop</legend>
+    <label><input type="radio" name="crop" value="corn" checked><span>Corn</span></label>
+    <label><input type="radio" name="crop" value="soybean"><span>Soybeans</span></label>
+  </fieldset>
+  <fieldset class="seg" id="basis"><legend class="sr">Costs counted</legend>
+    <label><input type="radio" name="basis" value="full" checked><span>All costs</span></label>
+    <label><input type="radio" name="basis" value="cash"><span>Without machinery and labor</span></label>
+  </fieldset>
+  <label class="find"><span class="sr">Find a county</span><input id="find" list="names" placeholder="Find a county" autocomplete="off"><datalist id="names"></datalist></label>
+</header>
+
+<main>
+  <section class="stage" aria-label="County map">
+    <h1 id="headline">Loading county data</h1>
+    <fieldset class="layers" id="layers"><legend class="sr">Map layer</legend></fieldset>
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US counties. Use the county search to read any county."></svg>
+      <p id="empty" hidden></p>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+      <div id="tip" hidden></div>
+    </div>
+    <div id="legend"></div>
+  </section>
+
+  <aside id="panel" aria-live="polite">
+    <h2 id="place"></h2>
+    <p id="verdict"></p>
+    <div id="ledger"></div>
+    <dl id="facts"></dl>
+  </aside>
+</main>
+
+<section class="band" aria-labelledby="sh">
+  <div class="bandhead"><h2 id="sh">Try different prices</h2><button id="reset">Reset to today</button></div>
+  <div id="sliders"></div>
+</section>
+
+<section class="band" aria-labelledby="th">
+  <h2 id="th">States, best margin first</h2>
+  <div class="scroll"><table id="states"><thead><tr><th>State</th><th>Margin per acre</th><th>Break-even price</th><th>Yield</th><th>Cash rent</th><th>Acres harvested</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="band two">
+  <div><h2>Where the numbers come from</h2><table id="feeds"><tbody></tbody></table></div>
+  <div><h2>What to keep in mind</h2><ul id="notes">
+    <li>Input costs are US averages, so low-input regions such as the western Plains look worse here than they are.</li>
+    <li>Prices are Chicago futures with no local basis. Government payments and crop insurance are left out.</li>
+    <li>Distances are straight lines to the nearest soybean crusher or export terminal. Corn uses a flat 30-mile haul, because no ethanol plant or elevator list is loaded.</li>
+    <li>Satellite layers are shown on their own. They don't change the yield, because no link to yield has been tested yet.</li>
+  </ul></div>
+</section>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
