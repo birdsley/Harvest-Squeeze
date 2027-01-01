@@ -10,6 +10,7 @@ Each part is rebuilt only when it is out of date, and a part that fails keeps it
   history/us.json  US yields, and costs per acre by region and year (ERS)
   crops/FIPS.png   what was planted where (NASS Cropland Data Layer), with crops/index.json
   green/FIPS.png   Copernicus greenness on the same footprint
+  outlook.json     yield outlook and what is driving it (see outlook.py), with its inputs in model/
 """
 import argparse
 import datetime as dt
@@ -371,9 +372,15 @@ def green():
     return f"{end}: {len(boxes)} counties, {np.mean(mosaic <= 250):.0%} of the grid valid"
 
 
-PARTS = {"regions": regions, "ethanol": ethanol, "soil": soil, "history": history, "crops": crops, "green": green}
+def outlook():
+    from . import outlook as model
+    stamp = REF / "built.json"
+    return model.outlook(dt.date.today(), json.loads(stamp.read_text()) if stamp.exists() else {})
+
+
+PARTS = {"regions": regions, "ethanol": ethanol, "soil": soil, "history": history, "crops": crops, "green": green, "outlook": outlook}
 VERSION = {"history": 2}                                # raise a number to force a rebuild after changing that part
-SELF_TIMED = {"crops", "green"}                         # these check their own source for something newer
+SELF_TIMED = {"crops", "green", "outlook"}                         # these check their own source for something newer
 
 
 def main():
@@ -393,6 +400,7 @@ def main():
         if not args.only and name not in SELF_TIMED and age < MAX_AGE_DAYS \
                 and built.get(name + "_version", 1) == VERSION.get(name, 1):
             continue
+        stamp.write_text(json.dumps(built))             # the outlook retrains when the yield history is rebuilt
         start = time.time()
         try:
             note = fn()

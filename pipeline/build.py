@@ -31,6 +31,8 @@ def reference_columns() -> pd.DataFrame:
         path = OUT.parent / f"history/{state}.json"
         if not path.exists():
             path.write_text("{}")
+    if (ref / "outlook.json").exists():
+        shutil.copy(ref / "outlook.json", OUT.parent)
     fips = {"fips": str}
     soil = pd.read_csv(ref / "soil.csv", dtype=fips, index_col="fips")
     region = pd.read_csv(ref / "regions.csv", dtype=fips).drop_duplicates("fips").set_index("fips")

@@ -1,5 +1,6 @@
 {
   "crop_year": 2027,
+  "state_yield_year": 2026,
   "price": {
     "corn": {"value": 4.82, "label": "December 2027 corn futures", "date": "2026-12-30"},
     "soybean": {"value": 12.14, "label": "November 2027 soybean futures", "date": "2026-12-30"}
