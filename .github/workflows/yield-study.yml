@@ -1,0 +1,27 @@
+name: Pull yield study data
+on:
+  push:
+    branches: [research/yield-signal]
+    paths: [research/pull_yield_data.py]
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r pipeline/requirements.txt
+      - run: git fetch -q --depth 1 origin reference-data && mkdir reference && git archive FETCH_HEAD | tar x -C reference
+      - run: python research/pull_yield_data.py && ls -la study
+        env:
+          CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+          CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+      - name: Save to the yield-study-data branch
+        run: |
+          cd study && git init -q -b yield-study-data && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Yield study data $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" yield-study-data
