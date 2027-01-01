@@ -174,14 +174,6 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     satellite.log.setLevel(logging.WARNING)
     OUT.mkdir(exist_ok=True)
-    for u in ("https://www.ncei.noaa.gov/data/nclimgrid-daily/access/averages/1990/", "https://www.ncei.noaa.gov/data/nclimgrid-daily/access/averages/2026/",
-              "https://noaa-nclimgrid-daily-pds.s3.amazonaws.com/?list-type=2&max-keys=40&prefix=access/averages/2026/tmax"):
-        import re
-        r = requests.get(u, timeout=90)
-        names = re.findall(r'(?:href="|<Key>)([^"?<]+cty[^"?<]+)', r.text)
-        log.info("LIST %s %s %d %s", u, r.status_code, len(names), [n for n in names if "tmax" in n][:10])
-        if names and "s3" not in u:
-            log.info("HEAD %s", requests.get(u + names[0], timeout=90).text[:330])
     done = {"water": "water", "conditions": "conditions", "drought": "drought", "daily_weather": "weather", "copernicus": "copernicus"}
     for fn in (water, conditions, drought, daily_weather, copernicus):
         if (OUT / f"{done[fn.__name__]}.csv.gz").exists():
