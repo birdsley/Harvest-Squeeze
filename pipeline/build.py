@@ -113,6 +113,7 @@ def main():
     clean = table.astype(object).where(table.notna(), None)
     data = {"generated": today.isoformat(), "crop_year": json.loads((geo.ROOT / "reference/crops/index.json").read_text())["year"],
             "green_date": json.loads((geo.ROOT / "reference/green/index.json").read_text())["date"], "assumptions": assume, "feeds": feeds,
+            "cost_factors": json.loads((geo.ROOT / "reference/history/us.json").read_text())["factors"],
             "outlets": outlets.astype(object).where(outlets.notna(), None).values.tolist(), "columns": list(clean.columns),
             "counties": dict(zip(clean.index, clean.values.tolist()))}
     OUT.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))

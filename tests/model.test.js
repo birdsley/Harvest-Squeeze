@@ -33,3 +33,8 @@ test('recent gap uses shared years only', () => {
   const g = recentGap([[2020, 10], [2021, 12], [2022, 14], [2023, 9]], [[2021, 10], [2022, 10], [2023, 10]]);
   assert.deepStrictEqual([g.years, g.wins, g.from, +g.gap.toFixed(3)], [3, 2, 2021, 1.667]);
 });
+test('regional factors scale only their own cost line', () => {
+  const plain = margin(us, s, a), west = margin({...us, factors: {fertilizer: 0.5}}, s, a);
+  assert.ok(Math.abs(plain.total - west.total - a.costs.corn.fertilizer / 2) < 1e-9);
+  assert.strictEqual(a.costs.corn.fertilizer, 203.40);
+});

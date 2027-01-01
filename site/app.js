@@ -28,10 +28,9 @@ const cropName = () => S.crop === 'corn' ? 'corn' : 'soybeans';
 const BASE = {diesel: F.diesel.value, fert: 0, yield: 0, rent: 0};
 const S = {view: 'us', sel: '17113', crop: 'corn', full: true, layer: 'margin', flayer: 'health',
   dieselBase: F.diesel.value, ...BASE, price: A.price.corn.value};
-const place = c => {                       // yield, rent and haul for a county under the chosen crop
-  const st = states[c.fips.slice(0, 2)] ?? {}, own = c[S.crop + '_yield'];
-  return st[S.crop + '_yield'] ? {yield: own ?? st[S.crop + '_yield'], own: own != null, rent: st.rent, miles: c[S.crop + '_mi']} : {};
-};
+const factors = (c, crop = S.crop) => data.cost_factors[crop][c.region];      // undefined where USDA surveys no costs
+// Yield, rent, haul and regional costs for a county. No published yield of its own means no margin.
+const place = c => ({yield: c[S.crop + '_yield'], rent: states[c.fips.slice(0, 2)]?.rent, miles: c[S.crop + '_mi'], factors: factors(c)});
 const calc = c => margin(place(c), S, A);
 
 // ---- National layers ---------------------------------------------------
@@ -39,9 +38,9 @@ const steps = (cuts, vars) => v => `var(--${vars[cuts.filter(t => v >= t).length
 const DIV = ['d0', 'd1', 'd2', 'd3', 'd4'], DRY = ['d2', 'd1', 'd0'], GOOD = ['d2', 'd3', 'd4'];
 const LAYERS = {
   margin: {name: 'Margin', value: c => calc(c)?.net, fmt: v => usd(v) + ' an acre', cuts: [-200, -50, 50, 200], vars: DIV,
-    keys: ['Loses over $200 an acre', 'Loses $50 to $200', 'Within $50 of break-even', 'Makes $50 to $200', 'Makes over $200'], none: 'No USDA yield published'},
+    keys: ['Loses over $200 an acre', 'Loses $50 to $200', 'Within $50 of break-even', 'Makes $50 to $200', 'Makes over $200'], none: 'No county yield published'},
   haul: {name: 'Hauling', value: c => calc(c)?.haulBu, fmt: v => usd(v, 2) + ' a bushel', cuts: [.1, .25], vars: DRY,
-    keys: ['Under 10¢ a bushel', '10¢ to 25¢', 'Over 25¢'], none: 'No USDA yield published', outlets: true},
+    keys: ['Under 10¢ a bushel', '10¢ to 25¢', 'Over 25¢'], none: 'No county yield published', outlets: true},
   quality: {name: 'Soil quality', value: c => c['soil_' + S.crop], fmt: v => v.toFixed(2) + ' of 1', cuts: [.35, .6], vars: GOOD,
     keys: ['Under 0.35', '0.35 to 0.60', 'Over 0.60'], none: 'No score'},
   ndvi: {name: 'Crop vigor', feed: 'ndvi', value: c => c.ndvi_diff, fmt: v => signed(v, 2) + ' greenness vs normal', cuts: [-.08, -.03, .03, .08], vars: DIV,
@@ -237,7 +236,7 @@ function drawPanel() {
   ring.attr('d', path(byId.get(S.sel)));
   $('place').textContent = deep ? 'Track record' : label(c);
   $('open').hidden = deep;
-  if (!m) { $('verdict').textContent = `USDA publishes no ${cropName()} yield for this state.`; $('ledger').replaceChildren(); }
+  if (!m) { $('verdict').textContent = `No margin here, because USDA publishes no recent ${cropName()} yield for this county.`; $('ledger').replaceChildren(); }
   else {
     $('verdict').textContent = `${verdict(m, `An acre of ${cropName()}`)}${deep ? ` at ${usd(S.price, 2)}` : ''}. Break-even is ${usd(m.breakeven, 2)} a bushel.`;
     const scale = Math.max(m.revenue, m.total);
@@ -247,7 +246,7 @@ function drawPanel() {
       ledgerRow('last', m.net < 0 ? 'Short by' : 'Left over', Math.min(m.revenue, m.total), scale, scale, m.revenue, usd(Math.abs(m.net))));
   }
   const facts = [];
-  if (m) facts.push([p.own ? 'Yield, 5-year county average' : 'Yield, 2026 state average', `${m.yield.toFixed(0)} bu an acre`]);
+  if (m) facts.push(['Yield, 5-year county average', `${m.yield.toFixed(0)} bu an acre`], ['Input costs', p.factors ? `${c.region} region` : `US average (none surveyed in ${c.region})`]);
   if (deep) {
     facts.push([`Soil score for ${cropName()} (NCCPI)`, soilText(c)], ['Prime farmland', c.prime == null ? 'No score' : `${(c.prime * 100).toFixed(0)}% of the county`]);
     for (const [kind, name] of [['crusher', 'Nearest soybean crusher'], ['ethanol plant', 'Nearest ethanol plant'], ['export terminal', 'Nearest export terminal']]) {
@@ -299,12 +298,17 @@ async function drawCharts(c) {
 }
 
 // ---- States ------------------------------------------------------------
-const milesByState = {};
-for (const crop of ['corn', 'soybean']) milesByState[crop] = d3.rollup(counties.values(), v => d3.median(v, c => c[crop + '_mi']), c => c.fips.slice(0, 2));
+// A state's haul and costs are its counties', weighted by how much of the crop each one plants.
+const byState = {};
+for (const crop of ['corn', 'soybean']) byState[crop] = d3.rollup(counties.values(), v => {
+  const mean = f => d3.sum(v, c => c[crop + '_acres'] * f(c)) / d3.sum(v, c => c[crop + '_acres']);
+  const lines = Object.keys(Object.values(data.cost_factors[crop])[0]);
+  return {miles: mean(c => c[crop + '_mi']), factors: Object.fromEntries(lines.map(k => [k, mean(c => factors(c, crop)?.[k] ?? 1)]))};
+}, c => c.fips.slice(0, 2));
 function drawStates() {
   const rows = Object.entries(states).filter(([, s]) => s[S.crop + '_yield']).map(([f, s]) => ({
     f, name: stateNames.get(f), acres: s[S.crop + '_acres_k'], rent: s.rent * (1 + S.rent / 100),
-    ...margin({yield: s[S.crop + '_yield'], rent: s.rent, miles: milesByState[S.crop].get(f)}, S, A)})).sort((a, b) => b.net - a.net);
+    ...margin({yield: s[S.crop + '_yield'], rent: s.rent, ...byState[S.crop].get(f)}, S, A)})).sort((a, b) => b.net - a.net);
   const max = d3.max(rows, r => Math.abs(r.net));
   $('states').tBodies[0].replaceChildren(...rows.map(r => {
     const bar = el('span', {className: 'bar', style: `width:${Math.abs(r.net) / max * 90}px;background:var(--${r.net < 0 ? 'd0' : 'd4'})`});
