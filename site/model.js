@@ -11,10 +11,12 @@ function haulPerBushel(miles, diesel, h) {
   return miles / 100 * h.usd_per_bu_100mi * Math.max(0, 1 + h.diesel_elasticity * (diesel / h.diesel_ref - 1));
 }
 
+// place: {yield, rent, miles, factors}; factors scale each US cost line to the local farm region.
 // s: {crop, price, diesel, dieselBase, fert, yield, rent, full}; fert, yield and rent are % changes.
 function margin(place, s, a) {
   if (!place.yield || !place.rent) return null;
-  const base = a.costs[s.crop], y = place.yield * (1 + s.yield / 100);
+  const base = {...a.costs[s.crop]}, y = place.yield * (1 + s.yield / 100);
+  for (const [line, f] of Object.entries(place.factors ?? {})) base[line] *= f;
   const haulBu = haulPerBushel(place.miles, s.diesel, a.haul);
   const all = {
     ...base, land: place.rent * (1 + s.rent / 100), haul: haulBu * y,

@@ -198,10 +198,27 @@ def parse_costs(df: pd.DataFrame) -> dict:
     return {reg: {y: v for y, v in sorted(ys.items()) if None not in v} for reg, ys in out.items()}
 
 
+# The cost lines on the site, and the ERS items that make up each one. Land is left out: rents are local.
+COST_LINES = {
+    "seed": ["Seed"], "fertilizer": ["Fertilizer"], "chemicals": ["Chemicals"], "fuel": ["Fuel, lube, and electricity"],
+    "other_operating": ["Custom services", "Repairs", "Purchased irrigation water", "Interest on operating capital"],
+    "machinery": ["Capital recovery of machinery and equipment"],
+    "labor": ["Hired labor", "Opportunity cost of unpaid labor"],
+    "tax_overhead": ["Taxes and insurance", "General farm overhead"]}
+
+
+def cost_factors(df: pd.DataFrame, years: int = 3) -> dict:
+    """{region: {cost line: region cost / US cost}} over the latest years, to scale the national forecast."""
+    df = df[df["Units"].str.contains("per planted acre") & (df["Year"] > df["Year"].max() - years)]
+    line = df["Item"].str.strip().map({item: k for k, items in COST_LINES.items() for item in items})
+    t = df.assign(line=line).dropna(subset=["line"]).pivot_table(index="Region", columns="line", values="Value", aggfunc="sum")
+    return t.drop(index="U.S. total").div(t.loc["U.S. total"]).round(3).to_dict("index")
+
+
 def history():
     year = dt.date.today().year
     common = {"statisticcat_desc": "YIELD", "unit_desc": "BU / ACRE", "prodn_practice_desc": "ALL PRODUCTION PRACTICES"}
-    counties, us = {}, {"yield": {}, "cost": {}}
+    counties, us = {}, {"yield": {}, "cost": {}, "factors": {}}
     page = sources._get("https://www.ers.usda.gov/data-products/commodity-costs-and-returns").text
     for crop, name, util, ers in (("corn", "CORN", {"util_practice_desc": "GRAIN"}, "corn"), ("soybean", "SOYBEANS", {}, "soybeans")):
         spans = [list(range(y, min(y + 8, year + 1))) for y in range(FIRST_YEAR, year + 1, 8)]   # NASS caps a reply at 50,000 rows
@@ -214,7 +231,8 @@ def history():
         us["yield"][crop] = {int(y): float(v) for y, v in n.groupby("year")["value"].first().items()}
         link = re.search(rf'href="([^"]+/{ers}\.csv[^"]*)"', page).group(1)
         csv = sources._get(requests.compat.urljoin("https://www.ers.usda.gov", link)).text
-        us["cost"][crop] = parse_costs(pd.read_csv(io.StringIO(csv)))
+        table = pd.read_csv(io.StringIO(csv))
+        us["cost"][crop], us["factors"][crop] = parse_costs(table), cost_factors(table)
     rent = nass(commodity_desc="RENT", agg_level_desc="COUNTY",
                 short_desc="RENT, CASH, CROPLAND, NON-IRRIGATED - EXPENSE, MEASURED IN $ / ACRE")
     for f, v in by_county(rent, 1).items():
@@ -354,6 +372,7 @@ def green():
 
 
 PARTS = {"regions": regions, "ethanol": ethanol, "soil": soil, "history": history, "crops": crops, "green": green}
+VERSION = {"history": 2}                                # raise a number to force a rebuild after changing that part
 SELF_TIMED = {"crops", "green"}                         # these check their own source for something newer
 
 
@@ -371,13 +390,15 @@ def main():
         if args.only and name not in args.only:
             continue
         age = (today - dt.date.fromisoformat(built.get(name, "2000-01-01"))).days
-        if not args.only and name not in SELF_TIMED and age < MAX_AGE_DAYS:
+        if not args.only and name not in SELF_TIMED and age < MAX_AGE_DAYS \
+                and built.get(name + "_version", 1) == VERSION.get(name, 1):
             continue
         start = time.time()
         try:
             note = fn()
             if note:
                 built[name] = today.isoformat()
+                built[name + "_version"] = VERSION.get(name, 1)
             log.info("%s: %s (%.0f s)", name, note or "already current", time.time() - start)
         except Exception as exc:                        # keep the last version of this part
             failed = True
