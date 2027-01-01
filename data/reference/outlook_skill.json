@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "test": "2010 to 2025",
+ "crops": {
+  "corn": {
+   "6": {
+    "works": false,
+    "skill": 0.178,
+    "skill_low": -0.004,
+    "skill_high": 0.307,
+    "seasons": 16,
+    "won": 11,
+    "miss": 22.6,
+    "miss_trend": 24.9,
+    "low": -19.1,
+    "high": 18.7,
+    "coverage": 0.8,
+    "worst_coverage": 0.54
+   },
+   "7": {
+    "works": true,
+    "skill": 0.38,
+    "skill_low": 0.201,
+    "skill_high": 0.524,
+    "seasons": 16,
+    "won": 15,
+    "miss": 19.6,
+    "miss_trend": 24.9,
+    "low": -17.0,
+    "high": 16.0,
+    "coverage": 0.8,
+    "worst_coverage": 0.65
+   },
+   "8": {
+    "works": true,
+    "skill": 0.413,
+    "skill_low": 0.263,
+    "skill_high": 0.527,
+    "seasons": 16,
+    "won": 15,
+    "miss": 19.0,
+    "miss_trend": 24.9,
+    "low": -17.2,
+    "high": 14.5,
+    "coverage": 0.8,
+    "worst_coverage": 0.6
+   },
+   "9": {
+    "works": true,
+    "skill": 0.418,
+    "skill_low": 0.27,
+    "skill_high": 0.531,
+    "seasons": 16,
+    "won": 16,
+    "miss": 19.0,
+    "miss_trend": 24.9,
+    "low": -16.7,
+    "high": 14.6,
+    "coverage": 0.8,
+    "worst_coverage": 0.61
+   }
+  },
+  "soybean": {
+   "6": {
+    "works": false,
+    "skill": -0.007,
+    "skill_low": -0.117,
+    "skill_high": 0.094,
+    "seasons": 16,
+    "won": 7,
+    "miss": 6.8,
+    "miss_trend": 6.8,
+    "low": -21.9,
+    "high": 15.9,
+    "coverage": 0.79,
+    "worst_coverage": 0.64
+   },
+   "7": {
+    "works": false,
+    "skill": 0.09,
+    "skill_low": -0.059,
+    "skill_high": 0.22,
+    "seasons": 16,
+    "won": 8,
+    "miss": 6.4,
+    "miss_trend": 6.8,
+    "low": -21.2,
+    "high": 14.6,
+    "coverage": 0.79,
+    "worst_coverage": 0.65
+   },
+   "8": {
+    "works": true,
+    "skill": 0.273,
+    "skill_low": 0.161,
+    "skill_high": 0.372,
+    "seasons": 16,
+    "won": 13,
+    "miss": 5.8,
+    "miss_trend": 6.8,
+    "low": -19.0,
+    "high": 11.9,
+    "coverage": 0.79,
+    "worst_coverage": 0.59
+   },
+   "9": {
+    "works": true,
+    "skill": 0.304,
+    "skill_low": 0.197,
+    "skill_high": 0.397,
+    "seasons": 16,
+    "won": 14,
+    "miss": 5.6,
+    "miss_trend": 6.8,
+    "low": -18.4,
+    "high": 12.4,
+    "coverage": 0.79,
+    "worst_coverage": 0.61
+   }
+  }
+ }
+}

@@ -27,6 +27,7 @@
     <nav id="crumbs" aria-label="Map level"></nav>
     <h1 id="headline">Loading county data</h1>
     <fieldset class="layers" id="layers"><legend class="sr">Map layer</legend></fieldset>
+    <fieldset class="layers causes" id="causes" hidden><legend class="sr">What the yield outlook map shows</legend></fieldset>
     <fieldset class="layers" id="flayers"><legend class="sr">Field layer</legend></fieldset>
     <div class="mapbox">
       <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US counties. Use the county search to read any county."></svg>
@@ -47,6 +48,7 @@
     <h2 id="place"></h2>
     <p id="verdict"></p>
     <div id="ledger"></div>
+    <div id="outlook"></div>
     <button id="open">See its fields and history</button>
     <dl id="facts"></dl>
     <div id="charts"></div>
@@ -74,7 +76,9 @@
     <li>Irrigated counties on the High Plains look better than they are: they get irrigated yields, but rent and costs that average in cheaper dryland farms.</li>
     <li>Soil scores average every soil in the county, farmed or not.</li>
     <li>Field maps show what was planted last time USDA mapped it. Greenness is newer, and most fields rotate, so a corn field on the map may have been soybeans when the satellite passed.</li>
-    <li>Satellite readings don't change the margins, because no link to yield has been tested yet.</li>
+    <li>The yield outlook is a model, not a USDA figure. It uses weather, drought, state crop ratings and soil. Satellite greenness was tested and left out, because it didn't improve the forecast.</li>
+    <li>Each outlook starts from the county's trend and adds what soil and usual climate, temperature, rain, drought and crop ratings each changed. The parts add up to the forecast exactly. Causes that move together, such as drought and poor crop ratings, share the effect between them. Temperature counts both useful warmth and damaging heat, month by month.</li>
+    <li>The outlook says how the season affected yield. It can't see late disease, hail in one field, or replanting. Margins don't use it: they price next year's crop at a five-year average yield.</li>
   </ul></div>
 </section>
 

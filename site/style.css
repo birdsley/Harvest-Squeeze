@@ -39,8 +39,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,410px)}
 #outline .outside{fill:#1c1a16;fill-opacity:.55;fill-rule:evenodd}#outline .edge{fill:none;stroke:#fff;stroke-width:2.5}
 #outline circle{fill:#fff;stroke:#1c1a16;stroke-width:4}#outline text{font-size:20px;font-weight:650;fill:#fff;stroke:#1c1a16;stroke-width:5;paint-order:stroke}
 #fieldnote{margin-top:10px;max-width:72ch}#fieldnote:empty{display:none}
-[data-view=county] :is(#layers,.mapbox,#ledger),body:not([data-view=county]) :is(#flayers,#field,#fieldnote){display:none}
+[data-view=county] :is(#layers,#causes,.mapbox,#ledger),body:not([data-view=county]) :is(#flayers,#field,#fieldnote){display:none}
 #tip small{opacity:.75;font-size:13px}
+h3{font-size:20px;margin:0 0 4px;font-weight:700;font-stretch:92%}#outlook{margin-top:16px}#outlook:empty{display:none}[data-view=county] #outlook{border-top:1px solid var(--on);padding-top:16px}
+.causes[hidden]{display:none}.causes{margin-top:0}.causes span{min-height:36px;font-size:15px}.causes input:checked+span{box-shadow:none;background:var(--none);border-radius:4px}
+.drives{margin:12px 0}.drive{display:grid;grid-template-columns:132px 1fr 46px;gap:0 8px;align-items:center;font-size:14px;line-height:1.2;padding:5px 0}.drive b{text-align:right;font-weight:600}.drive small{grid-column:1/-1;font-size:13px;opacity:.8}
+.walk{position:relative;height:22px}.walk::after{content:"";position:absolute;top:0;bottom:0;left:var(--trend);border-left:2px dashed var(--on)}
+.walk i{position:absolute;top:4px;bottom:4px;background:var(--on);border-radius:1px}.walk .down{background:var(--loss)}.walk .dot{top:4px;bottom:auto;width:14px;height:14px;border-radius:50%;margin-left:-7px;z-index:1}
+.drive.first{font-weight:700}.drive.last{border-top:2px solid var(--on);margin-top:4px;padding-top:9px;font-weight:750}.drive.last small{font-weight:400}.fine{font-size:14px;line-height:1.4;margin-top:8px}
 #open{margin-top:16px;min-height:46px;width:100%;background:var(--on);color:var(--field);border:0;border-radius:4px;font-weight:650}
 figure{margin:20px 0 0;border-top:1px solid var(--on);padding-top:12px}figcaption{font-weight:700;font-size:17px}figure p{font-size:14px;line-height:1.35}figure svg{display:block;margin-top:6px}
 figure .read{min-height:20px}#charts>p{margin-top:18px;border-top:1px solid var(--on);padding-top:12px}

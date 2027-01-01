@@ -7,7 +7,7 @@ on:
     - cron: '20 14 * * 2,4'
   workflow_dispatch: {}
   push:
-    paths: [pipeline/reference.py, .github/workflows/reference.yml]
+    paths: [pipeline/reference.py, pipeline/outlook.py, data/reference/outlook_skill.json, .github/workflows/reference.yml]
 
 permissions:
   contents: write
@@ -25,9 +25,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q -r pipeline/requirements.txt rasterio xlrd
+      - run: pip install -q -r pipeline/requirements.txt rasterio xlrd scikit-learn
       - name: Get the current version
         run: git fetch -q --depth 1 origin reference-data && mkdir reference && git archive FETCH_HEAD | tar x -C reference || echo "first build"
+      - name: Start the outlook's data from the yield test, first time only
+        if: hashFiles('reference/model/*') == ''
+        run: mkdir study && git fetch -q --depth 1 origin yield-study-data && git archive FETCH_HEAD | tar x -C study && python -m pipeline.outlook --seed study && git fetch -q --depth 1 origin reference-data
       - name: Build what is out of date
         env:
           CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}

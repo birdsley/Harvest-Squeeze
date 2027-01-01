@@ -11,3 +11,5 @@ data/cache/.DS_Store
 /site/data/history/
 /site/data/crops/
 /site/data/green/
+/study/
+/site/data/outlook.json

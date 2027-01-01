@@ -13,6 +13,7 @@ let data, topo;
 try { [data, topo] = await Promise.all([load('data/latest.json'), load('vendor/counties-albers-10m.json')]); }
 catch (e) { console.error(e); $('headline').textContent = 'The county data did not load. Reload the page to try again.'; return; }
 
+const O = await load('data/outlook.json').catch(e => { console.error(e); return {crops: {}}; });      // the site works without it
 const A = data.assumptions, F = data.feeds;
 const stateNames = new Map(topo.objects.states.geometries.map(g => [g.id, g.properties.name]));
 const states = Object.fromEntries(Object.entries(A.states).filter(([k]) => /^\d\d$/.test(k))
@@ -26,7 +27,7 @@ const cropName = () => S.crop === 'corn' ? 'corn' : 'soybeans';
 
 // ---- State -------------------------------------------------------------
 const BASE = {diesel: F.diesel.value, fert: 0, yield: 0, rent: 0};
-const S = {view: 'us', sel: '17113', crop: 'corn', full: true, layer: 'margin', flayer: 'health',
+const S = {view: 'us', sel: '17113', crop: 'corn', full: true, layer: 'margin', cause: 'all', flayer: 'health',
   dieselBase: F.diesel.value, ...BASE, price: A.price.corn.value};
 const factors = (c, crop = S.crop) => data.cost_factors[crop][c.region];      // undefined where USDA surveys no costs
 // Yield, rent, haul and regional costs for a county. No published yield of its own means no margin.
@@ -36,9 +37,15 @@ const calc = c => margin(place(c), S, A);
 // ---- National layers ---------------------------------------------------
 const steps = (cuts, vars) => v => `var(--${vars[cuts.filter(t => v >= t).length]})`;
 const DIV = ['d0', 'd1', 'd2', 'd3', 'd4'], DRY = ['d2', 'd1', 'd0'], GOOD = ['d2', 'd3', 'd4'];
+const forecast = (c, crop = S.crop) => {
+  const t = O.crops[crop], v = t?.counties[c.fips];
+  return v && Object.fromEntries(t.columns.map((k, i) => [k, v[i]]));
+};
 const LAYERS = {
   margin: {name: 'Margin', value: c => calc(c)?.net, fmt: v => usd(v) + ' an acre', cuts: [-200, -50, 50, 200], vars: DIV,
     keys: ['Loses over $200 an acre', 'Loses $50 to $200', 'Within $50 of break-even', 'Makes $50 to $200', 'Makes over $200'], none: 'No county yield published'},
+  outlook: {name: 'Yield outlook', value: c => { const f = forecast(c); return f && (f.forecast / f.trend - 1) * 100; }, fmt: v => signed(v) + '% vs trend', cuts: [-10, -3, 3, 10], vars: DIV,
+    keys: ['Over 10% below trend', '3% to 10% below', 'Near trend', '3% to 10% above', 'Over 10% above'], none: 'Not enough yield history', season: true},
   haul: {name: 'Hauling', value: c => calc(c)?.haulBu, fmt: v => usd(v, 2) + ' a bushel', cuts: [.1, .25], vars: DRY,
     keys: ['Under 10¢ a bushel', '10¢ to 25¢', 'Over 25¢'], none: 'No county yield published', outlets: true},
   quality: {name: 'Soil quality', value: c => c['soil_' + S.crop], fmt: v => v.toFixed(2) + ' of 1', cuts: [.35, .6], vars: GOOD,
@@ -51,6 +58,10 @@ const LAYERS = {
     keys: ['Under 10% of the county', '10% to 60%', 'Over 60%'], none: 'No reading'},
 };
 for (const L of Object.values(LAYERS)) L.color = steps(L.cuts, L.vars);
+// What one cause did to the forecast, on the same colors.
+const layer = () => S.layer !== 'outlook' || S.cause === 'all' ? LAYERS[S.layer] : {...LAYERS.outlook, color: steps([-3, -1, 1, 3], DIV),
+  value: c => { const f = forecast(c); return f && f[S.cause] / f.trend * 100; }, fmt: v => signed(v, 1) + '% of trend yield',
+  keys: ['Took off over 3%', 'Took off 1% to 3%', 'Little effect', 'Added 1% to 3%', 'Added over 3%']};
 const radios = (box, name, items, on) => box.append(...Object.entries(items).map(([k, v]) =>
   el('label', {}, el('input', {type: 'radio', name, value: k, checked: k === on}), el('span', {textContent: v.name}))));
 const swatch = (color, text) => el('span', {}, Object.assign(el('i'), {style: `background:${color}`}), text);
@@ -91,7 +102,7 @@ function fit(feature) {
 
 const tip = $('tip');
 shapes.on('pointermove', (e, f) => {
-  const c = counties.get(f.id), L = LAYERS[S.layer], v = L.value(c), box = tip.parentElement.getBoundingClientRect();
+  const c = counties.get(f.id), L = layer(), v = L.value(c), box = tip.parentElement.getBoundingClientRect();
   const again = S.view === 'state' && f.id === S.sel, same = S.view === 'state' && f.id.slice(0, 2) === S.sel.slice(0, 2);
   tip.replaceChildren(el('strong', {textContent: label(c)}), el('br'), v == null ? 'No data' : L.fmt(v), el('br'),
     el('small', {textContent: again ? 'Click again to see its fields' : same ? 'Click to select' : `Click to zoom to ${stateNames.get(f.id.slice(0, 2))}`}));
@@ -127,15 +138,17 @@ addEventListener('popstate', fromHash);
 addEventListener('keydown', e => { if (e.key === 'Escape' && S.view !== 'us' && !/INPUT/.test(e.target.tagName)) go(S.view === 'county' ? 'state' : 'us'); });
 
 function drawMap() {
-  const L = LAYERS[S.layer];
+  const L = layer();
+  $('causes').hidden = S.layer !== 'outlook' || S.view === 'county';
   let any = false;
   shapes.attr('fill', f => { const v = L.value(counties.get(f.id)); if (v == null) return 'var(--none)'; any = true; return L.color(v); });
   dots.attr('display', o => L.outlets && BUYERS[S.crop].includes(o.kind) ? null : 'none');
   $('empty').hidden = any || S.view === 'county';
-  if (!any) $('empty').textContent = `No ${L.name.toLowerCase()} readings are loaded yet. They appear after the next scheduled data run.`;
+  if (!any) $('empty').textContent = L.season ? `There is no ${cropName()} outlook for ${O.year ?? 'this season'} yet. Corn starts in early August and soybeans in early September, when past forecasts began to beat a simple trend.` : `No ${L.name.toLowerCase()} readings are loaded yet. They appear after the next scheduled data run.`;
   if (S.view === 'county') return;
   const keys = any ? [...L.keys.map((k, i) => swatch(`var(--${L.vars[i]})`, k)), swatch('var(--none)', L.none)] : [];
   if (any && L.outlets) keys.push(el('span', {textContent: `Dots are ${BUYERS[S.crop].map(k => k + 's').join(' and ')}`}));
+  if (any && L.season) keys.push(el('span', {textContent: `${O.year} crop, data through ${day(O.through)}`}));
   if (any && L.feed) keys.push(el('span', {textContent: `As of ${day(F[L.feed].date)}`}));
   $('legend').replaceChildren(...keys);
 }
@@ -232,7 +245,7 @@ function soilText(c) {
   return `${v.toFixed(2)} of 1, better than ${(peers.filter(o => o[k] < v).length / peers.length * 100).toFixed(0)}% of ${S.crop === 'corn' ? 'corn' : 'soybean'} counties`;
 }
 function drawPanel() {
-  const c = counties.get(S.sel), p = place(c), m = calc(c), deep = S.view === 'county';
+  const c = counties.get(S.sel), p = place(c), m = calc(c), deep = S.view === 'county', ahead = S.layer === 'outlook' && !deep;
   ring.attr('d', path(byId.get(S.sel)));
   $('place').textContent = deep ? 'Track record' : label(c);
   $('open').hidden = deep;
@@ -245,6 +258,10 @@ function drawPanel() {
       ...m.costs.map(x => ledgerRow('', x.label, at, at += x.value, scale, m.revenue, usd(x.value))),
       ledgerRow('last', m.net < 0 ? 'Short by' : 'Left over', Math.min(m.revenue, m.total), scale, scale, m.revenue, usd(Math.abs(m.net))));
   }
+  const f = forecast(c);
+  $('ledger').hidden = ahead;
+  $('outlook').replaceChildren(...(ahead || deep ? drawOutlook(c, f) : []));
+  if (ahead) $('verdict').textContent = f ? outlookText(f, label(c)) : `No outlook here, because USDA has published too few ${cropName()} yields for this county.`;
   const facts = [];
   if (m) facts.push(['Yield, 5-year county average', `${m.yield.toFixed(0)} bu an acre`], ['Input costs', p.factors ? `${c.region} region` : `US average (none surveyed in ${c.region})`]);
   if (deep) {
@@ -261,6 +278,71 @@ function drawPanel() {
   for (const k of ['ndvi', 'soil', 'drought']) { const v = LAYERS[k].value(c); facts.push([LAYERS[k].name, v == null ? 'No reading' : LAYERS[k].fmt(v)]); }
   $('facts').replaceChildren(...facts.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]));
   drawCharts(c);
+}
+
+// ---- Yield outlook -----------------------------------------------------
+const DRIVERS = [['place', 'Soil and usual climate'], ['heat', 'Temperature'], ['rain', 'Rain'], ['drought', 'Drought'], ['ratings', 'Crop ratings']];
+const bu = v => `${signed(v, Math.abs(v) < 10 ? 1 : 0)}`;
+function outlookText(f, where) {
+  const pct = (f.forecast / f.trend - 1) * 100;
+  const gap = Math.abs(pct) < 1 ? 'right on its trend' : `${Math.abs(pct).toFixed(0)}% ${pct < 0 ? 'below' : 'above'} its trend`;
+  return `The ${O.year} ${S.crop} crop looks like ${f.forecast.toFixed(0)} bushels an acre, ${gap}.`;
+}
+// What each driver was this season beside what is usual here, in words a farmer would use.
+function reading(key, f) {
+  const than = (v, u, more, less, unit, digits = 0) => `${Math.abs(v - u).toFixed(digits)}${unit} ${v >= u ? more : less} usual`;
+  const months = `June to ${new Date(O.through + 'T12:00').toLocaleDateString('en-US', {month: 'long'})}`;
+  if (key === 'heat') return f.hot_usual < 1 && f.hot < 1 ? 'Almost no days above 84°F, as usual' : `Heat above 84°F was ${f.hot_usual < 1 ? 'higher than' : than(f.hot / f.hot_usual * 100, 100, 'more than', 'less than', '%')}${f.hot_usual < 1 ? ' usual' : ''}`;
+  if (key === 'rain') return `${f.rain_in.toFixed(1)} in. ${months}, ${than(f.rain_in, f.rain_usual, 'more than', 'less than', ' in.', 1)}`;
+  if (key === 'drought') return `August severity ${f.dsci.toFixed(0)} of 500, usually ${f.dsci_usual.toFixed(0)}`.replace('August', new Date(Math.min(new Date(O.through + 'T12:00'), new Date(O.year, 7, 15))).toLocaleDateString('en-US', {month: 'long'}));
+  if (key === 'ratings') return `${f.rating.toFixed(0)}% of the state's crop good or excellent, usually ${f.rating_usual.toFixed(0)}%`;
+  return 'What a normal season does here, against the trend';
+}
+function drawOutlook(c, f) {
+  const box = [], past = O.crops[S.crop]?.past;
+  if (S.view === 'county') box.push(el('h3', {textContent: `${O.year ?? ''} yield outlook`}), el('p', {textContent: f ? outlookText(f) : `No ${cropName()} outlook for this county.`}));
+  if (!f) return box;
+  let at;
+  const walk = DRIVERS.map(([k, name]) => ({k, name, v: f[k]}));
+  const sorted = [walk[0], ...walk.slice(1).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))];
+  at = f.trend;
+  for (const w of sorted) { w.from = at; w.to = at += w.v; }
+  const ends = [f.trend, f.forecast, ...sorted.map(w => w.to)], pad = (Math.max(...ends) - Math.min(...ends)) * .06;
+  const x = d3.scaleLinear([Math.min(...ends) - pad, Math.max(...ends) + pad], [0, 100]);
+  const row = (cls, name, note, marks, text) => {
+    const track = el('div', {className: 'walk', style: `--trend:${x(f.trend)}%`}, ...marks);
+    return el('div', {className: 'drive ' + cls}, el('span', {textContent: name}), track, el('b', {textContent: text}), ...(note ? [el('small', {textContent: note})] : []));
+  };
+  const bar = (a, b, cls) => el('i', {className: cls, style: `left:${x(Math.min(a, b))}%;width:${Math.max(.6, Math.abs(x(a) - x(b)))}%`});
+  const dot = v => el('i', {className: 'dot', style: `left:${x(v)}%`});
+  box.push(el('div', {className: 'drives'},
+    row('first', 'Trend yield', '', [dot(f.trend)], f.trend.toFixed(0)),
+    ...sorted.map(w => row('', w.name, reading(w.k, f), [bar(w.from, w.to, w.v < 0 ? 'down' : 'up')], bu(w.v))),
+    row('last', 'Outlook', `Eight times in ten it lands between ${f.low.toFixed(0)} and ${f.high.toFixed(0)}`, [dot(f.forecast)], f.forecast.toFixed(0))));
+  const usda = states[c.fips.slice(0, 2)]?.[S.crop + '_yield'];
+  if (usda && A.state_yield_year === O.year) box.push(el('p', {className: 'fine', textContent: `USDA's November forecast for all of ${stateNames.get(c.fips.slice(0, 2))} is ${usda} bushels.`}));
+  box.push(el('p', {className: 'fine', textContent: `Tested on ${O.test ?? 'past seasons'}: it beat the trend in ${past.won} of ${past.seasons} seasons and missed by ${past.miss} bushels in a typical county, against ${past.miss_trend} for the trend.${S.crop === 'soybean' ? ' Soybeans are the less certain of the two crops.' : ''}`}));
+  return box;
+}
+// Counties weighted by how much of the crop they plant.
+function outlookMean(list) {
+  const rows = list.map(c => ({w: c[S.crop + '_acres'], f: forecast(c)})).filter(r => r.f && r.w);
+  const w = d3.sum(rows, r => r.w);
+  return rows.length && Object.fromEntries(['trend', 'forecast', ...DRIVERS.map(d => d[0])].map(k => [k, d3.sum(rows, r => r.w * r.f[k]) / w]));
+}
+function outlookHeadline() {
+  const st = S.view === 'state' ? S.sel.slice(0, 2) : null, t = outlookMean([...counties.values()].filter(c => !st || c.fips.startsWith(st)));
+  const where = st ? stateNames.get(st) + ' ' : '';
+  if (!t) return `No ${O.year ?? ''} ${where}${S.crop} outlook`;
+  const pct = (t.forecast / t.trend - 1) * 100, top = d3.greatest(DRIVERS.slice(1), d => Math.abs(t[d[0]]));
+  const size = Math.abs(pct) < 1 ? 'on trend' : `${Math.abs(pct).toFixed(0)}% ${pct < 0 ? 'below' : 'above'} trend`;
+  const why = Math.abs(t[top[0]]) < .5 ? '' : t[top[0]] * pct > 0 && Math.abs(pct) >= 1 ? `, mostly because of ${top[1].toLowerCase()}` : `, with ${top[1].toLowerCase()} ${t[top[0]] < 0 ? 'holding it back' : 'helping'} most`;
+  if (S.cause !== 'all') {
+    const d = DRIVERS.find(d => d[0] === S.cause), v = t[d[0]] / t.trend * 100;
+    const name = d[0] === 'ratings' ? 'Crop ratings' : d[1];
+    return Math.abs(v) < .5 ? `${name} made little difference to ${where}${cropName()} in ${O.year}` : `${name} ${v < 0 ? 'took' : 'added'} ${Math.abs(v).toFixed(1)}% ${v < 0 ? 'off' : 'to'} ${where}${cropName()} yields in ${O.year}`;
+  }
+  return `${O.year} ${where}${cropName()} ${S.crop === 'corn' ? 'looks' : 'look'} ${size}${S.crop === 'corn' ? why : why.replace('holding it', 'holding them')}`;
 }
 
 let charted;
@@ -315,6 +397,7 @@ function drawStates() {
     return el('tr', {}, el('td', {textContent: r.name}), el('td', {}, bar, usd(r.net)),
       ...[usd(r.breakeven, 2), r.yield.toFixed(0) + ' bu', usd(r.rent), (r.acres / 1000).toFixed(1) + 'M'].map(t => el('td', {textContent: t})));
   }));
+  if (S.layer === 'outlook' && S.view !== 'county') { $('headline').textContent = outlookHeadline(); return; }
   if (S.view === 'county') { $('headline').textContent = label(counties.get(S.sel)); return; }
   if (S.view === 'state') {
     const r = rows.find(r => r.f === S.sel.slice(0, 2)), name = stateNames.get(S.sel.slice(0, 2));
@@ -351,11 +434,13 @@ function reset() {
 let queued;
 function redraw() { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => { drawMap(); drawPanel(); drawStates(); }); }
 radios($('layers'), 'layer', LAYERS, S.layer);
+radios($('causes'), 'cause', {all: {name: 'Whole forecast'}, ...Object.fromEntries(DRIVERS.slice(1).map(([k, name]) => [k, {name}]))}, S.cause);
 radios($('flayers'), 'flayer', FIELD, S.flayer);
 $('reset').onclick = reset;
 $('photo').onerror = () => $('photo').removeAttribute('src');      // the field map still works without it
 $('open').onclick = () => go('county');
-$('layers').onchange = e => { S.layer = e.target.value; drawMap(); };
+$('layers').onchange = e => { S.layer = e.target.value; redraw(); };
+$('causes').onchange = e => { S.cause = e.target.value; redraw(); };
 $('flayers').onchange = e => { S.flayer = e.target.value; paintField(); };
 $('basis').onchange = e => { S.full = e.target.value === 'full'; redraw(); };
 $('crop').onchange = e => { S.crop = document.body.dataset.crop = e.target.value; reset(); };
@@ -374,7 +459,7 @@ const rows = FEEDS.map(([k, n]) => {
 for (const k of ['corn', 'soybean']) rows.push([A.price[k].label, day(A.price[k].date)]);
 rows.push(['State yields and acres (USDA NASS)', 'Nov 2026'], ['Cropland cash rent (USDA NASS)', '2026'], ['Input costs (USDA ERS)', '2027 forecast'],
   ['Cost history by farm region (USDA ERS)', '1996 to 2025'], ['Field maps (USDA Cropland Data Layer)', String(data.crop_year)], ['Field greenness (Copernicus Sentinel-3)', day(data.green_date)],
-  ['Soil scores (USDA NRCS, NCCPI 3.0)', 'Current survey'], ['Ethanol plants (EIA)', 'Jan 2025'], ['Aerial photos (USGS National Map)', 'Dates vary']);
+  ...(O.through ? [['Yield outlook weather (NOAA) and crop ratings (USDA)', day(O.through)]] : []), ['Soil scores (USDA NRCS, NCCPI 3.0)', 'Current survey'], ['Ethanol plants (EIA)', 'Jan 2025'], ['Aerial photos (USGS National Map)', 'Dates vary']);
 $('feeds').tBodies[0].append(...rows.map(r => el('tr', {}, ...r.map(t => el('td', {textContent: t})))));
 $('notes').append(el('li', {textContent: `Contains modified Copernicus service information ${data.generated.slice(0, 4)}.`}));
 
