@@ -69,6 +69,7 @@ def parse_ethanol(raw: pd.DataFrame) -> pd.DataFrame:
 
 def _town(s: pd.Series) -> pd.Series:
     s = s.str.lower().str.replace(r"\bsaint\b", "st", regex=True).str.replace(r"\bmount\b", "mt", regex=True)
+    s = s.str.replace(r"\bft\b", "fort", regex=True).replace({"fairibault": "faribault", "bringham lake": "bingham lake"})
     return s.str.replace(r"[^a-z ]", "", regex=True).str.replace(r"\s+", "", regex=True)
 
 
@@ -88,7 +89,7 @@ def ethanol():
         t = pd.read_csv(io.StringIO(text), sep="|" if "|" in text[:200] else "\t", dtype=str)
         t.columns = t.columns.str.strip()
         t["NAME"] = t["NAME"].str.replace(r" (city|town|village|CDP|township|borough|charter township|municipality|"
-                                          r"city \(balance\)|.* city)$", "", regex=True)
+                                          r"city \(balance\))$", "", regex=True)
         frames.append(t[["USPS", "NAME", "INTPTLAT", "INTPTLONG"]])
     towns = pd.concat(frames)
     towns["key"] = towns["USPS"] + _town(towns["NAME"])
@@ -173,13 +174,16 @@ def nass(**params) -> pd.DataFrame:
     return df.dropna(subset=["value"])
 
 
-def by_county(df: pd.DataFrame, digits: int) -> pd.Series:
+def by_county(df: pd.DataFrame, digits: int) -> dict:
     """{fips: {year: value}} without the 'other counties' rows."""
     code = df["county_code"].astype(str).str.strip()
     df = df[code.ne("") & code.ne("998")]
     fips = df["state_fips_code"].astype(str).str.zfill(2) + df["county_code"].astype(str).str.zfill(3)
     s = df.groupby([fips.rename("fips"), "year"])["value"].mean().round(digits)
-    return s.groupby(level=0).apply(lambda g: {int(y): float(v) for (_, y), v in g.items()})
+    out = {}
+    for (f, y), v in s.items():
+        out.setdefault(f, {})[int(y)] = float(v)
+    return out
 
 
 def parse_costs(df: pd.DataFrame) -> dict:
