@@ -72,3 +72,7 @@ about 80% of counties overall, but only about 60% in the worst season, because m
 Explanations are Shapley values over four groups of inputs (temperature, rain, drought, crop ratings) against the
 county's normal season. Checked on seasons the model had not seen: for Illinois corn in 2012 it gave temperature -13%,
 crop ratings -10%, rain -6% and drought -5%, for a forecast 33% below trend against 47% in fact.
+
+2026 check of the published forecast: state averages, weighted by crop acres, against USDA's November forecast in 29
+states. Typical miss for corn is 16.8 bushels for the trend and 10.6 for the model (closer in 19 states); for soybeans
+4.1 and 3.6 (closer in 15). The worst large state is Illinois corn: model 222, trend 214, USDA 200.
