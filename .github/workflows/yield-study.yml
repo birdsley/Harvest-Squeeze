@@ -15,6 +15,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -q -r pipeline/requirements.txt
       - run: git fetch -q --depth 1 origin reference-data && mkdir reference && git archive FETCH_HEAD | tar x -C reference
+      - run: git fetch -q --depth 1 origin yield-study-data && mkdir study && git archive FETCH_HEAD | tar x -C study || true
       - run: python research/pull_yield_data.py && ls -la study
         env:
           CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}

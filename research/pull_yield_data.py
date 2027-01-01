@@ -174,7 +174,18 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     satellite.log.setLevel(logging.WARNING)
     OUT.mkdir(exist_ok=True)
+    for u in ("", "1990/", "2026/"):
+        r = requests.get("https://www.ncei.noaa.gov/pub/data/daily-grids/v1-0-0/averages/" + u, timeout=90)
+        import re
+        names = re.findall(r'href="([^"?]+)"', r.text)
+        log.info("LIST %s %s %d %s", u, r.status_code, len(names), [n for n in names if "07" in n and "cty" in n][:12] or names[:12])
+        hit = next((n for n in names if "tmax" in n and "cty" in n), None)
+        if hit:
+            log.info("HEAD %s", requests.get(r.url + hit, timeout=90).text[:400])
+    done = {"water": "water", "conditions": "conditions", "drought": "drought", "daily_weather": "weather", "copernicus": "copernicus"}
     for fn in (water, conditions, drought, daily_weather, copernicus):
+        if (OUT / f"{done[fn.__name__]}.csv.gz").exists():
+            continue
         t = time.time()
         try:
             log.info("%s: %s (%.0f s)", fn.__name__, fn(), time.time() - t)
