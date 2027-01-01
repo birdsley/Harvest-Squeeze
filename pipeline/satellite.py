@@ -57,10 +57,10 @@ def get_token(session) -> str:
     return r.json()["access_token"]
 
 
-def fetch_grid(session, token: str, product: str, start: dt.date, end: dt.date) -> np.ndarray:
-    """One national grid for one 10-day period, NaN where there is no valid observation."""
+def fetch_raw(session, token: str, product: str, start, end, bounds=geo.BOUNDS, size=None) -> np.ndarray:
+    """Raw bytes of one image; 255 where there is no observation."""
     p = PRODUCTS[product]
-    width, height = p["size"]
+    width, height = size or p["size"]
     script = f"""//VERSION=3
 function setup() {{
   return {{input: [{{bands: ["{p['band']}", "dataMask"], units: "DN"}}],
@@ -68,7 +68,7 @@ function setup() {{
 }}
 function evaluatePixel(s) {{ return [s.dataMask ? s.{p['band']} : 255]; }}"""
     body = {
-        "input": {"bounds": {"bbox": list(geo.BOUNDS),
+        "input": {"bounds": {"bbox": list(bounds),
                              "properties": {"crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84"}},
                   "data": [{"type": p["type"], "dataFilter": {"timeRange": {
                       "from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"}}}]},
@@ -81,8 +81,27 @@ function evaluatePixel(s) {{ return [s.dataMask ? s.{p['band']} : 255]; }}"""
     if not r.ok:
         raise RuntimeError(f"Copernicus {product} {start}: HTTP {r.status_code} {r.text[:300]}")
     log.info("%s %s: %s processing units", product, start, r.headers.get("x-processingunits-spent", "?"))
-    raw = np.asarray(Image.open(io.BytesIO(r.content)).convert("L")).astype(float)
-    return np.where(raw > p["max_raw"], np.nan, p["decode"](raw))
+    return np.asarray(Image.open(io.BytesIO(r.content)).convert("L"))
+
+
+def fetch_grid(session, token: str, product: str, start: dt.date, end: dt.date) -> np.ndarray:
+    """One national grid for one 10-day period, NaN where there is no valid observation."""
+    raw = fetch_raw(session, token, product, start, end).astype(float)
+    return np.where(raw > PRODUCTS[product]["max_raw"], np.nan, PRODUCTS[product]["decode"](raw))
+
+
+def fetch_mosaic(session, token: str, start: dt.date, end: dt.date) -> np.ndarray:
+    """Greenness for the lower 48 at the product's own 1/336 degree, as raw bytes, in 32 requests."""
+    west, _, _, north = geo.BOUNDS
+    nx, ny, step = 8, 4, 1 / 336
+    tw, th = 2478, 2184                                 # 59 x 26 degrees in 8 x 4 tiles
+    out = np.full((th * ny, tw * nx), 255, "uint8")
+    for j in range(ny):
+        for i in range(nx):
+            w, n = west + i * tw * step, north - j * th * step
+            out[j * th:(j + 1) * th, i * tw:(i + 1) * tw] = fetch_raw(
+                session, token, "ndvi", start, end, (w, n - th * step, w + tw * step, n), (tw, th))
+    return out
 
 
 def fetch(product: str, counties: dict, today: dt.date) -> tuple[pd.DataFrame, str]:
