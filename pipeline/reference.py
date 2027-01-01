@@ -100,7 +100,7 @@ def ethanol():
     df["lat"], df["lon"] = (pd.to_numeric(key.map(towns[c])) for c in ("INTPTLAT", "INTPTLONG"))
     lost = df[df.lat.isna()]
     if len(lost) > len(df) * 0.1:
-        raise ValueError(f"{len(lost)} of {len(df)} plants have no town match")
+        raise ValueError(f"{len(lost)} of {len(df)} plants have no town match: {lost[['city', 'state']].values.tolist()}")
     df["state"] = df["state"].map(usps)
     df.dropna().to_csv(REF / "ethanol.csv", index=False)
     return f"{title}: {len(df) - len(lost)} plants placed, unplaced {lost[['city', 'state']].values.tolist()}"
@@ -199,9 +199,9 @@ def history():
     counties, us = {}, {"yield": {}, "cost": {}}
     page = sources._get("https://www.ers.usda.gov/data-products/commodity-costs-and-returns").text
     for crop, name, util, ers in (("corn", "CORN", {"util_practice_desc": "GRAIN"}, "corn"), ("soybean", "SOYBEANS", {}, "soybeans")):
-        spans = [(y, min(y + 11, year)) for y in range(FIRST_YEAR, year + 1, 12)]      # NASS caps a reply at 50,000 rows
-        rows = pd.concat([nass(commodity_desc=name, agg_level_desc="COUNTY", year__GE=a, year__LE=b, **common, **util)
-                          for a, b in spans])
+        spans = [list(range(y, min(y + 8, year + 1))) for y in range(FIRST_YEAR, year + 1, 8)]   # NASS caps a reply at 50,000 rows
+        rows = pd.concat([nass(commodity_desc=name, agg_level_desc="COUNTY", year=years, **common, **util)
+                          for years in spans])
         for f, v in by_county(rows, 1).items():
             counties.setdefault(f, {})[crop] = v
         n = nass(commodity_desc=name, agg_level_desc="NATIONAL", year__GE=FIRST_YEAR, freq_desc="ANNUAL",
