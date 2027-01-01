@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import logging
 import os
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -19,6 +20,24 @@ log = logging.getLogger("build")
 OUT = geo.ROOT / "site/data/latest.json"
 COUNTY_FEEDS = {"ndvi": ["ndvi", "ndvi_diff"], "soil": ["soil", "soil_diff"], "drought": ["drought"],
                 "corn_yield": ["corn_yield"], "soybean_yield": ["soybean_yield"]}
+
+
+def reference_columns() -> pd.DataFrame:
+    """Soil scores, farm region and planted acres by county; also puts the county files beside the site."""
+    ref = geo.ROOT / "reference"
+    for name in ("history", "crops", "green"):
+        shutil.copytree(ref / name, OUT.parent / name, dirs_exist_ok=True)
+    for state in {f[:2] for f in geo.load_counties()}:  # a state with no published yields still needs a file
+        path = OUT.parent / f"history/{state}.json"
+        if not path.exists():
+            path.write_text("{}")
+    fips = {"fips": str}
+    soil = pd.read_csv(ref / "soil.csv", dtype=fips, index_col="fips")
+    region = pd.read_csv(ref / "regions.csv", dtype=fips).drop_duplicates("fips").set_index("fips")
+    crops = json.loads((ref / "crops/index.json").read_text())
+    acres = pd.DataFrame.from_dict(crops["counties"], orient="index", columns=crops["columns"])
+    return pd.concat([soil.add_prefix("soil_").rename(columns={"soil_prime": "prime"}), region,
+                      acres[["corn", "soybean", "other"]].add_suffix("_acres")], axis=1)
 
 
 def main():
@@ -41,8 +60,11 @@ def main():
 
     assume = json.loads((geo.ROOT / "data/reference/assumptions.json").read_text())
     counties = geo.load_counties()
-    outlets = geo.load_outlets()
-    table = geo.nearest_outlet(geo.centroids(counties), outlets)
+    outlets = pd.concat([geo.load_outlets(), geo.load_ethanol()], ignore_index=True)
+    table = geo.centroids(counties).round(3)
+    for crop in ("corn", "soybean"):
+        table = table.join(geo.nearest_outlet(table, outlets, crop))
+    table = table.drop(columns="across").join(reference_columns())
     table.insert(0, "name", [counties[f]["name"] for f in table.index])
     feeds = {}
 
@@ -50,7 +72,7 @@ def main():
         """Run one feed; fall back to the previous build on failure."""
         missing = [k for k in needs if not os.environ.get(k)]
         try:
-            if args.offline:
+            if args.offline and not name.endswith("_yield"):
                 raise RuntimeError("offline build")
             if missing:
                 raise RuntimeError("needs " + " and ".join(missing))
@@ -72,8 +94,8 @@ def main():
         ("ndvi", ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"], lambda: satellite.fetch("ndvi", counties, today)),
         ("soil", ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"], lambda: satellite.fetch("soil", counties, today)),
         ("drought", [], lambda: sources.drought(today)),
-        ("corn_yield", ["USDA_API_KEY"], lambda: sources.county_yields("corn", today.year - 1)),
-        ("soybean_yield", ["USDA_API_KEY"], lambda: sources.county_yields("soybean", today.year - 1)),
+        ("corn_yield", [], lambda: sources.county_yields("corn")),
+        ("soybean_yield", [], lambda: sources.county_yields("soybean")),
     ]:
         value = run(name, needs, fn)
         if value is None:
@@ -89,8 +111,9 @@ def main():
         feeds["diesel"] = {"status": "stale", **assume["diesel"]}
 
     clean = table.astype(object).where(table.notna(), None)
-    data = {"generated": today.isoformat(), "assumptions": assume, "feeds": feeds,
-            "outlets": outlets.round(4).values.tolist(), "columns": list(clean.columns),
+    data = {"generated": today.isoformat(), "crop_year": json.loads((geo.ROOT / "reference/crops/index.json").read_text())["year"],
+            "green_date": json.loads((geo.ROOT / "reference/green/index.json").read_text())["date"], "assumptions": assume, "feeds": feeds,
+            "outlets": outlets.astype(object).where(outlets.notna(), None).values.tolist(), "columns": list(clean.columns),
             "counties": dict(zip(clean.index, clean.values.tolist()))}
     OUT.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
     log.info("wrote %s (%d counties, %.0f KB)", OUT, len(clean), OUT.stat().st_size / 1024)

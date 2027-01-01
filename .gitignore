@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 data/cache/.DS_Store
 .DS_Store
+
+# Built data
+/reference/
+/tmp_cdl/
+/site/data/latest.json
+/site/data/history/
+/site/data/crops/
+/site/data/green/

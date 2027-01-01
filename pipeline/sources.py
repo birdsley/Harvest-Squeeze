@@ -1,11 +1,12 @@
 """Fuel, fertilizer, drought and county-yield feeds. Each returns (value, as-of date)."""
 import datetime as dt
 import io
-import os
-import re
+import json
 
 import pandas as pd
 import requests
+
+from .geo import ROOT
 
 HEADERS = {"User-Agent": "harvest-squeeze (github.com/birdsley/Harvest-Squeeze)"}
 
@@ -62,24 +63,10 @@ def parse_drought(df: pd.DataFrame):
     return s, pd.to_datetime(date).date().isoformat()
 
 
-def county_yields(crop: str, last_year: int):
-    """Five-year average county yield from NASS QuickStats (needs USDA_API_KEY)."""
-    key = os.environ["USDA_API_KEY"].strip()
-    params = {"key": key, "format": "JSON", "source_desc": "SURVEY",
-              "commodity_desc": {"corn": "CORN", "soybean": "SOYBEANS"}[crop], "statisticcat_desc": "YIELD",
-              "agg_level_desc": "COUNTY", "prodn_practice_desc": "ALL PRODUCTION PRACTICES",
-              "unit_desc": "BU / ACRE", "year__GE": last_year - 4}
-    try:
-        rows = _get("https://quickstats.nass.usda.gov/api/api_GET/", params).json()["data"]
-    except requests.HTTPError as exc:                  # the default message carries the key in its URL
-        why = re.sub(r"<[^>]*>|\s+", " ", exc.response.text.replace(key, "***"))[:300]
-        raise RuntimeError(f"NASS {crop} yields: HTTP {exc.response.status_code} {why}") from None
-    return parse_yields(pd.DataFrame(rows))
-
-
-def parse_yields(df: pd.DataFrame):
-    df = df[df["county_code"].astype(str).str.strip().ne("") & df["county_code"].astype(str).ne("998")]
-    fips = df["state_fips_code"].astype(str).str.zfill(2) + df["county_code"].astype(str).str.zfill(3)
-    val = pd.to_numeric(df["Value"].astype(str).str.replace(",", ""), errors="coerce")
-    g = val.groupby(fips.values)
-    return g.mean()[g.count() >= 3].round(1), str(df["year"].astype(int).max())
+def county_yields(crop: str):
+    """Average county yield over the latest five years, where at least three were published."""
+    files = [json.loads(p.read_text()) for p in (ROOT / "reference/history").glob("[0-9][0-9].json")]
+    years = {f: {int(y): v for y, v in c.get(crop, {}).items()} for states in files for f, c in states.items()}
+    last = max(y for v in years.values() for y in v)
+    recent = {f: [x for y, x in v.items() if y > last - 5] for f, v in years.items()}
+    return pd.Series({f: round(sum(v) / len(v), 1) for f, v in recent.items() if len(v) >= 3}), str(last)

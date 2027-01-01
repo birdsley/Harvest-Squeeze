@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harvest Squeeze</title>
-<meta name="claude:search" content="Interactive US county map of corn and soybean profit per acre. Pick a county to see costs stack up against crop value, and move sliders for grain price, diesel, fertilizer, yield and rent. Also has layers for hauling cost, satellite crop vigor, soil moisture and drought. White map beside a solid yellow or green panel.">
+<meta name="description" content="What an acre of corn or soybeans earns in every US county, with field-level crop maps, soil scores and yield history.">
 <link rel="preload" href="vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-crop="corn">
+<body data-crop="corn" data-view="us">
 <header>
   <strong class="brand">Harvest Squeeze</strong>
   <fieldset class="seg" id="crop"><legend class="sr">Crop</legend>
@@ -23,23 +23,33 @@
 </header>
 
 <main>
-  <section class="stage" aria-label="County map">
+  <section class="stage" aria-label="Map">
+    <nav id="crumbs" aria-label="Map level"></nav>
     <h1 id="headline">Loading county data</h1>
     <fieldset class="layers" id="layers"><legend class="sr">Map layer</legend></fieldset>
+    <fieldset class="layers" id="flayers"><legend class="sr">Field layer</legend></fieldset>
     <div class="mapbox">
       <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US counties. Use the county search to read any county."></svg>
       <p id="empty" hidden></p>
       <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
       <div id="tip" hidden></div>
     </div>
+    <div id="field">
+      <img id="photo" alt="">
+      <canvas id="overlay" role="img"></canvas>
+      <svg id="outline" aria-hidden="true"></svg>
+    </div>
     <div id="legend"></div>
+    <p id="fieldnote"></p>
   </section>
 
   <aside id="panel" aria-live="polite">
     <h2 id="place"></h2>
     <p id="verdict"></p>
     <div id="ledger"></div>
+    <button id="open">See its fields and history</button>
     <dl id="facts"></dl>
+    <div id="charts"></div>
   </aside>
 </main>
 
@@ -56,16 +66,20 @@
 <section class="band two">
   <div><h2>Where the numbers come from</h2><table id="feeds"><tbody></tbody></table></div>
   <div><h2>What to keep in mind</h2><ul id="notes">
-    <li>Input costs are US averages, so low-input regions such as the western Plains look worse here than they are.</li>
+    <li>Margins use US average input costs, so low-input regions such as the western Plains look worse here than they are.</li>
     <li>Prices are Chicago futures with no local basis. Government payments and crop insurance are left out.</li>
-    <li>Distances are straight lines to the nearest soybean crusher or export terminal. Corn uses a flat 30-mile haul, because no ethanol plant or elevator list is loaded.</li>
-    <li>Satellite layers are shown on their own. They don't change the yield, because no link to yield has been tested yet.</li>
+    <li>Hauling is a straight line to the nearest ethanol plant, crusher or export terminal. Local elevators and feedlots aren't listed, so remote counties look costlier to haul from than they are.</li>
+    <li>USDA publishes past costs by farm region, not by county. A county's cost history is its region's cost with the county's own dryland rent swapped in.</li>
+    <li>Soil scores average every soil in the county, farmed or not.</li>
+    <li>Field maps show what was planted last time USDA mapped it. Greenness is newer, and most fields rotate, so a corn field on the map may have been soybeans when the satellite passed.</li>
+    <li>Satellite readings don't change the margins, because no link to yield has been tested yet.</li>
   </ul></div>
 </section>
 
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <script src="model.js"></script>
+<script src="charts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from pipeline import geo, satellite, sources
+from pipeline import geo, reference, satellite, sources
 
 
 @pytest.fixture(scope="module")
@@ -83,7 +83,31 @@ def test_normal_survives_two_missing_years(counties, monkeypatch):
 def test_parsers():
     s, date = sources.parse_drought(pd.DataFrame({"mapDate": ["20261222", "20261229"], "fips": [1001, 1001], "d1": ["5", "40.5"]}))
     assert (s["01001"], date) == (40.5, "2026-12-29")
-    rows = pd.DataFrame({"state_fips_code": "19", "county_code": ["153"] * 4 + ["998"], "year": [2022, 2023, 2024, 2025, 2025],
-                         "Value": ["200", "(D)", "210", "220", "1"]})
-    y, year = sources.parse_yields(rows)
-    assert (y.to_dict(), year) == ({"19153": 210.0}, "2025")
+
+
+def test_five_year_yield(tmp_path, monkeypatch):
+    (tmp_path / "reference/history").mkdir(parents=True)
+    (tmp_path / "reference/history/19.json").write_text('{"19153": {"corn": {"2019": 1, "2021": 200, "2023": 210, "2025": 220}}, "19001": {"corn": {"2025": 5}}}')
+    monkeypatch.setattr(sources, "ROOT", tmp_path)
+    s, year = sources.county_yields("corn")
+    assert (s.to_dict(), year) == ({"19153": 210.0}, "2025")
+
+
+def test_reference_parsers():
+    raw = pd.DataFrame([["Title", None, None, None, None], ["State", "Respondent", "City", "MMgal/yr", "Mb/d"],
+                        ["PADD 2", None, None, 435, 9], ["Illinois", "Adkins", "Lena", 60, 4], [None, "ADM", "Decatur", 375, 24]])
+    assert reference.parse_ethanol(raw)[["state", "capacity"]].values.tolist() == [["Illinois", 60], ["Illinois", 375]]
+    assert reference._town(pd.Series(["Ft Dodge", "St. Joseph", "Mount Vernon"])).tolist() == ["fortdodge", "stjoseph", "mtvernon"]
+    rows = pd.DataFrame({"state_fips_code": "17", "county_code": ["113", "113", "998"], "year": [2024, 2025, 2025], "value": [230.04, 240, 1]})
+    assert reference.by_county(rows, 1) == {"17113": {2024: 230.0, 2025: 240.0}}
+    costs = pd.DataFrame({"Units": "dollars per planted acre", "Region": "Heartland", "Year": 2025,
+                          "Item": ["Total, costs listed", "Opportunity cost of land"], "Value": [900, 220]})
+    assert reference.parse_costs(costs) == {"Heartland": {2025: [900, 220]}}
+
+
+def test_county_picture_lines_up(counties):
+    box, w, h = reference.footprint(counties["17113"]["rings"], 90, 700)
+    inside = reference.mask(counties["17113"]["rings"], box, w, h)
+    x, y = reference.mercator(np.array(-88.99), np.array(40.48))           # Bloomington
+    assert inside[int((box[3] - y) / (box[3] - box[1]) * h), int((x - box[0]) / (box[2] - box[0]) * w)]
+    assert not inside[0, 0]

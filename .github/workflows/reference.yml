@@ -1,0 +1,46 @@
+name: Update reference data
+
+# Field maps, soil, history and plant locations. Runs an hour before the site build, rebuilds only what
+# is out of date, and keeps one commit on the reference-data branch.
+on:
+  schedule:
+    - cron: '20 14 * * 2,4'
+  workflow_dispatch: {}
+  push:
+    paths: [pipeline/reference.py, .github/workflows/reference.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reference-data
+  cancel-in-progress: false
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q -r pipeline/requirements.txt rasterio xlrd
+      - name: Get the current version
+        run: git fetch -q --depth 1 origin reference-data && mkdir reference && git archive FETCH_HEAD | tar x -C reference || echo "first build"
+      - name: Build what is out of date
+        env:
+          CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+          CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+        run: python -m pipeline.reference && du -sh reference reference/*
+      - name: Save if anything changed
+        run: |
+          cd reference
+          git init -q -b reference-data
+          git add -A
+          new=$(git write-tree)
+          old=$(git -C .. rev-parse -q --verify 'FETCH_HEAD^{tree}' || true)
+          if [ "$new" = "$old" ]; then echo "no change"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Reference data $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reference-data

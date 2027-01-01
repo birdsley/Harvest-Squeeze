@@ -5,7 +5,7 @@
     "soybean": {"value": 12.14, "label": "November 2027 soybean futures", "date": "2026-12-30"}
   },
   "diesel": {"value": 4.708, "date": "2026-12-28"},
-  "haul": {"usd_per_bu_100mi": 0.18, "diesel_elasticity": 0.65, "diesel_ref": 3.82, "corn_flat_miles": 30},
+  "haul": {"usd_per_bu_100mi": 0.18, "diesel_elasticity": 0.65, "diesel_ref": 3.82},
   "costs": {
     "source": "USDA ERS cost-of-production forecast for 2027, US average, $ per planted acre",
     "corn": {"seed": 117.49, "fertilizer": 203.40, "chemicals": 50.88, "fuel": 32.11,
