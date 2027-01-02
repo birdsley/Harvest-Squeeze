@@ -32,7 +32,10 @@ def reference_columns() -> pd.DataFrame:
         if not path.exists():
             path.write_text("{}")
     if (ref / "outlook.json").exists():
-        shutil.copy(ref / "outlook.json", OUT.parent)
+        o, skill = json.loads((ref / "outlook.json").read_text()), json.loads((geo.ROOT / "data/reference/outlook_skill.json").read_text())
+        for crop, t in o["crops"].items():                  # the scores come from this commit, the forecast from the reference run
+            t["past"] = skill["crops"][crop][str(int(o["through"][5:7]))]
+        (OUT.parent / "outlook.json").write_text(json.dumps(o, separators=(",", ":")))
     fips = {"fips": str}
     soil = pd.read_csv(ref / "soil.csv", dtype=fips, index_col="fips")
     region = pd.read_csv(ref / "regions.csv", dtype=fips).drop_duplicates("fips").set_index("fips")

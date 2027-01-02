@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const {margin, haulPerBushel, milesBetween, costHistory, recentGap} = require('../site/model.js');
+const {margin, haulPerBushel, milesBetween, costHistory, recentGap, totals} = require('../site/model.js');
 const a = require('../data/reference/assumptions.json');
 const s = {crop: 'corn', price: 4.82, diesel: 4.708, dieselBase: 4.708, fert: 0, yield: 0, rent: 0, full: true};
 const us = {yield: 179.6, rent: a.costs.corn.land_us, miles: 30};
@@ -37,4 +37,13 @@ test('regional factors scale only their own cost line', () => {
   const plain = margin(us, s, a), west = margin({...us, factors: {fertilizer: 0.5}}, s, a);
   assert.ok(Math.abs(plain.total - west.total - a.costs.corn.fertilizer / 2) < 1e-9);
   assert.strictEqual(a.costs.corn.fertilizer, 203.40);
+});
+test('a group of states adds up: bushels times price, less cost, is what it earns', () => {
+  const rows = [[200, 1e6], [150, 3e6]].map(([y, acres]) => ({acres, ...margin({...us, yield: y}, s, a)})), t = totals(rows);
+  assert.strictEqual(t.bushels, 200e6 + 450e6);
+  assert.ok(Math.abs(t.value - t.bushels * s.price) < 1);
+  assert.ok(Math.abs(t.earned - rows.reduce((q, r) => q + r.net * r.acres, 0)) < 1);
+  assert.ok(Math.abs(t.costs.reduce((q, c) => q + c.value, 0) - t.total) < 1e-6);
+  assert.ok(Math.abs(t.breakeven * t.bushels - t.cost) < 1);
+  assert.strictEqual(totals([]), null);
 });

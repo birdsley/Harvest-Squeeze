@@ -3,85 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Harvest Squeeze</title>
-<meta name="description" content="What an acre of corn or soybeans earns in every US county, with field-level crop maps, soil scores and yield history.">
-<link rel="preload" href="vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="description" content="What an acre of corn or soybeans earns in every US county, how much each state harvests, and a tested yield forecast.">
+<link rel="preload" href="vendor/b612-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-crop="corn" data-view="us">
+<body data-view="us">
 <header>
-  <strong class="brand">Harvest Squeeze</strong>
-  <fieldset class="seg" id="crop"><legend class="sr">Crop</legend>
+  <button id="home">Harvest Squeeze</button>
+  <form id="cmd" role="search">
+    <input id="q" aria-label="Find a county, state or map" placeholder="County, state or map" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <kbd>/</kbd>
+    <ul id="hits" role="listbox" aria-label="Matches" hidden></ul>
+  </form>
+  <fieldset id="crop"><legend class="sr">Crop</legend>
     <label><input type="radio" name="crop" value="corn" checked><span>Corn</span></label>
     <label><input type="radio" name="crop" value="soybean"><span>Soybeans</span></label>
   </fieldset>
-  <fieldset class="seg" id="basis"><legend class="sr">Costs counted</legend>
-    <label><input type="radio" name="basis" value="full" checked><span>All costs</span></label>
-    <label><input type="radio" name="basis" value="cash"><span>Without machinery and labor</span></label>
-  </fieldset>
-  <label class="find"><span class="sr">Find a county</span><input id="find" list="names" placeholder="Find a county" autocomplete="off"><datalist id="names"></datalist></label>
 </header>
+<fieldset id="maps"><legend class="sr">Map</legend></fieldset>
 
 <main>
-  <section class="stage" aria-label="Map">
-    <nav id="crumbs" aria-label="Map level"></nav>
-    <h1 id="headline">Loading county data</h1>
-    <fieldset class="layers" id="layers"><legend class="sr">Map layer</legend></fieldset>
-    <fieldset class="layers causes" id="causes" hidden><legend class="sr">What the yield outlook map shows</legend></fieldset>
-    <fieldset class="layers" id="flayers"><legend class="sr">Field layer</legend></fieldset>
-    <div class="mapbox">
-      <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US counties. Use the county search to read any county."></svg>
-      <p id="empty" hidden></p>
-      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
-      <div id="tip" hidden></div>
+  <section id="top">
+    <nav id="crumbs" aria-label="Place"></nav>
+    <div id="title"><h1 id="headline">Loading county data</h1><button id="change" aria-expanded="false" aria-controls="drawer" hidden>Change prices and costs</button></div>
+    <dl id="stats"></dl>
+    <p id="assumed" hidden></p>
+    <div id="drawer" hidden>
+      <div id="sliders"></div>
+      <fieldset id="basis"><legend>Costs counted</legend>
+        <label><input type="radio" name="basis" value="full" checked><span>All costs</span></label>
+        <label><input type="radio" name="basis" value="cash"><span>Without machinery and labor</span></label>
+      </fieldset>
+      <button id="reset">Reset</button>
     </div>
-    <div id="field">
-      <img id="photo" alt="">
-      <canvas id="overlay" role="img"></canvas>
-      <svg id="outline" aria-hidden="true"></svg>
-    </div>
-    <div id="legend"></div>
-    <p id="fieldnote"></p>
   </section>
 
-  <aside id="panel" aria-live="polite">
-    <h2 id="place"></h2>
-    <p id="verdict"></p>
-    <div id="ledger"></div>
-    <div id="outlook"></div>
-    <button id="open">See its fields and history</button>
-    <dl id="facts"></dl>
-    <div id="charts"></div>
-  </aside>
+  <div id="stage">
+    <section id="view" aria-label="Map">
+      <div id="mapbox">
+        <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US counties. Every county can also be reached from the search box and the tables."></svg>
+        <p id="empty" hidden></p>
+        <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+        <div id="tip" hidden></div>
+      </div>
+      <div id="fieldbox">
+        <fieldset id="flayers"><legend class="sr">Field map</legend></fieldset>
+        <div id="field"><img id="photo" alt=""><canvas id="overlay" role="img"></canvas><svg id="outline" aria-hidden="true"></svg></div>
+        <div id="fieldkey"></div>
+        <p id="fieldnote"></p>
+      </div>
+    </section>
+    <aside id="panel">
+      <div id="key"></div>
+      <div id="place" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <section id="history" class="block" hidden><h2>Track record</h2><div id="charts"></div></section>
+  <section id="why" class="block" hidden></section>
+  <section id="record" class="block" hidden></section>
+
+  <section id="places" class="block">
+    <h2 id="tablehead"></h2>
+    <p id="tablenote"></p>
+    <div class="scroll"><table id="table"><thead></thead><tbody></tbody></table></div>
+    <button id="more" hidden></button>
+  </section>
+
+  <section id="about" class="block">
+    <details><summary>How the numbers work</summary><ul id="notes">
+      <li>Input costs are USDA's US forecast, scaled by what each farm region has spent compared with the US over the last three years. Where USDA surveys no costs, the US average is used.</li>
+      <li>State tables use USDA's latest yield and harvested acres. County figures use a five-year average yield and the acres USDA mapped, so counties don't add up to their state.</li>
+      <li>Prices are Chicago futures with no local basis. Government payments and crop insurance are left out.</li>
+      <li>Hauling is a straight line to the nearest ethanol plant, crusher or export terminal. Local elevators and feedlots aren't listed, so remote counties look costlier to haul from than they are.</li>
+      <li>USDA publishes past costs by farm region, not by county. A county's cost history is its region's cost with the county's own dryland rent swapped in.</li>
+      <li>Irrigated counties on the High Plains look better than they are. They get irrigated yields, but rent and costs that average in cheaper dryland farms.</li>
+      <li>Land rent is the state average. Soil scores average every soil in the county, farmed or not.</li>
+      <li>Field maps show what was planted last time USDA mapped it. Greenness is newer, and most fields rotate, so a corn field on the map may have been soybeans when the satellite passed.</li>
+    </ul></details>
+    <details><summary>How the yield forecast works</summary><ul>
+      <li>It is a model, not a USDA figure. It averages a ridge regression with 200 boosted trees, trained once on 2005 to 2025 and not retrained during a season.</li>
+      <li>It uses weather, drought, crop ratings, irrigation, soil and USDA's own state survey. Satellite greenness was tested and left out, because it didn't improve the forecast.</li>
+      <li>Each forecast starts from the county's trend and adds what each cause changed. The parts add up exactly. Causes that move together, such as drought and poor crop ratings, share the effect between them.</li>
+      <li>Soybean forecasts have run about 3 bushels too high since 2018. Very bad and very good years are understated for both crops.</li>
+      <li>It can't see late disease, hail in one field, or replanting. Margins don't use it.</li>
+    </ul></details>
+    <details><summary>Sources and dates</summary><table id="feeds"><tbody></tbody></table><p id="credit"></p></details>
+  </section>
 </main>
-
-<section class="band" aria-labelledby="sh">
-  <div class="bandhead"><h2 id="sh">Try different prices</h2><button id="reset">Reset to today</button></div>
-  <div id="sliders"></div>
-</section>
-
-<section class="band" aria-labelledby="th">
-  <h2 id="th">States, best margin first</h2>
-  <div class="scroll"><table id="states"><thead><tr><th>State</th><th>Margin per acre</th><th>Break-even price</th><th>Yield</th><th>Cash rent</th><th>Acres harvested</th></tr></thead><tbody></tbody></table></div>
-</section>
-
-<section class="band two">
-  <div><h2>Where the numbers come from</h2><table id="feeds"><tbody></tbody></table></div>
-  <div><h2>What to keep in mind</h2><ul id="notes">
-    <li>Input costs are USDA's US forecast, scaled by what each farm region has spent compared with the US over the last three years. Where USDA surveys no costs, the US average is used.</li>
-    <li>Prices are Chicago futures with no local basis. Government payments and crop insurance are left out.</li>
-    <li>Hauling is a straight line to the nearest ethanol plant, crusher or export terminal. Local elevators and feedlots aren't listed, so remote counties look costlier to haul from than they are.</li>
-    <li>USDA publishes past costs by farm region, not by county. A county's cost history is its region's cost with the county's own dryland rent swapped in.</li>
-    <li>Gray counties have no recent yield published by USDA. Land rent is the state average.</li>
-    <li>Irrigated counties on the High Plains look better than they are: they get irrigated yields, but rent and costs that average in cheaper dryland farms.</li>
-    <li>Soil scores average every soil in the county, farmed or not.</li>
-    <li>Field maps show what was planted last time USDA mapped it. Greenness is newer, and most fields rotate, so a corn field on the map may have been soybeans when the satellite passed.</li>
-    <li>The yield outlook is a model, not a USDA figure. It was trained once on 2005 to 2025 and is not retrained during a season. It uses weather, drought, crop ratings, irrigation, soil and USDA's own state forecast. Satellite greenness was tested and left out, because it didn't improve the forecast.</li>
-    <li>Each outlook starts from the county's trend and adds what soil and usual climate, temperature, rain, drought, crop ratings and USDA's survey each changed. The parts add up to the forecast exactly. Causes that move together, such as drought and poor crop ratings, share the effect between them. Temperature counts both useful warmth and damaging heat, month by month.</li>
-    <li>Known weak spots of the outlook: soybean forecasts have run about 3 bushels too high since 2018, very bad and very good years are understated, and corn in Louisiana and Georgia does no better than the trend.</li>
-    <li>The outlook says how the season affected yield. It can't see late disease, hail in one field, or replanting. Margins don't use it: they price next year's crop at a five-year average yield.</li>
-  </ul></div>
-</section>
 
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>

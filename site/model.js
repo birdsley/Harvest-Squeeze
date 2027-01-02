@@ -50,4 +50,14 @@ function recentGap(a, b, n = 10) {
     wins: both.filter(([y, v]) => v > other.get(y)).length, from: both[0][0], to: both.at(-1)[0]};
 }
 
-if (typeof module !== 'undefined') module.exports = {margin, haulPerBushel, milesBetween, costHistory, recentGap, COST_ROWS};
+// What a group of states earns together. rows: [{acres, ...margin()}], acres in units of one.
+function totals(rows) {
+  const sum = f => rows.reduce((t, r) => t + r.acres * f(r), 0), acres = sum(() => 1);
+  if (!acres) return null;
+  const bushels = sum(r => r.yield), value = sum(r => r.revenue), cost = sum(r => r.total);
+  return {acres, bushels, value, cost, earned: value - cost, yield: bushels / acres, revenue: value / acres, total: cost / acres,
+    net: (value - cost) / acres, breakeven: cost / bushels, haulBu: sum(r => r.haulBu * r.yield) / bushels,
+    costs: rows[0].costs.map((c, i) => ({...c, value: sum(r => r.costs[i].value) / acres}))};
+}
+
+if (typeof module !== 'undefined') module.exports = {margin, haulPerBushel, milesBetween, costHistory, recentGap, totals, COST_ROWS};
