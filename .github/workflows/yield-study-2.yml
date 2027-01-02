@@ -1,0 +1,25 @@
+name: Pull yield model 2 data
+on:
+  push:
+    branches: [research/yield-model-2]
+    paths: [research/pull_model_2_data.py]
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r pipeline/requirements.txt pyarrow
+      - run: git fetch -q --depth 1 origin yield-study-data-2 && mkdir study2 && git archive FETCH_HEAD | tar x -C study2 || true
+      - run: python research/pull_model_2_data.py && ls -la study2
+        env:
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+      - name: Save to the yield-study-data-2 branch
+        run: |
+          cd study2 && git init -q -b yield-study-data-2 && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Yield model 2 data $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" yield-study-data-2
