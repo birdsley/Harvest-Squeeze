@@ -281,7 +281,9 @@ function drawPanel() {
 }
 
 // ---- Yield outlook -----------------------------------------------------
-const DRIVERS = [['place', 'Soil and usual climate'], ['heat', 'Temperature'], ['rain', 'Rain'], ['drought', 'Drought'], ['ratings', 'Crop ratings']];
+const DRIVERS = [['place', 'Soil and usual climate'], ['heat', 'Temperature'], ['rain', 'Rain'], ['drought', 'Drought'], ['ratings', 'Crop ratings'], ['usda', "USDA's survey"]];
+const drivers = () => DRIVERS.filter(([k]) => !O.crops[S.crop] || O.crops[S.crop].columns.includes(k));      // USDA has no state survey before August
+const lower = s => s.startsWith('USDA') ? s : s.toLowerCase();
 const bu = v => `${signed(v, Math.abs(v) < 10 ? 1 : 0)}`;
 function outlookText(f, where) {
   const pct = (f.forecast / f.trend - 1) * 100;
@@ -296,6 +298,7 @@ function reading(key, f) {
   if (key === 'rain') return `${f.rain_in.toFixed(1)} in. ${months}, ${than(f.rain_in, f.rain_usual, 'more than', 'less than', ' in.', 1)}`;
   if (key === 'drought') return `August severity ${f.dsci.toFixed(0)} of 500, usually ${f.dsci_usual.toFixed(0)}`.replace('August', new Date(Math.min(new Date(O.through + 'T12:00'), new Date(O.year, 7, 15))).toLocaleDateString('en-US', {month: 'long'}));
   if (key === 'ratings') return `${f.rating.toFixed(0)}% of the state's crop good or excellent, usually ${f.rating_usual.toFixed(0)}%`;
+  if (key === 'usda') return f.usda_bu == null ? `No ${O.survey} forecast for this state, so the US one is used` : `Its ${O.survey} forecast for the state was ${f.usda_bu.toFixed(0)} bushels, on a trend of ${f.usda_trend.toFixed(0)}`;
   return 'What a normal season does here, against the trend';
 }
 function drawOutlook(c, f) {
@@ -303,7 +306,7 @@ function drawOutlook(c, f) {
   if (S.view === 'county') box.push(el('h3', {textContent: `${O.year ?? ''} yield outlook`}), el('p', {textContent: f ? outlookText(f) : `No ${cropName()} outlook for this county.`}));
   if (!f) return box;
   let at;
-  const walk = DRIVERS.map(([k, name]) => ({k, name, v: f[k]}));
+  const walk = drivers().map(([k, name]) => ({k, name, v: f[k]}));
   const sorted = [walk[0], ...walk.slice(1).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))];
   at = f.trend;
   for (const w of sorted) { w.from = at; w.to = at += w.v; }
@@ -319,27 +322,31 @@ function drawOutlook(c, f) {
     row('first', 'Trend yield', '', [dot(f.trend)], f.trend.toFixed(0)),
     ...sorted.map(w => row('', w.name, reading(w.k, f), [bar(w.from, w.to, w.v < 0 ? 'down' : 'up')], bu(w.v))),
     row('last', 'Outlook', `Eight times in ten it lands between ${f.low.toFixed(0)} and ${f.high.toFixed(0)}`, [dot(f.forecast)], f.forecast.toFixed(0))));
-  const usda = states[c.fips.slice(0, 2)]?.[S.crop + '_yield'];
-  if (usda && A.state_yield_year === O.year) box.push(el('p', {className: 'fine', textContent: `Across ${stateNames.get(c.fips.slice(0, 2))} this model averages ${outlookMean([...counties.values()].filter(o => o.fips.startsWith(c.fips.slice(0, 2))))?.forecast.toFixed(0) ?? 'no'} bushels. USDA's November forecast for the state is ${usda}.`}));
-  box.push(el('p', {className: 'fine', textContent: `Tested on ${O.test ?? 'past seasons'}: it beat the trend in ${past.won} of ${past.seasons} seasons and missed by ${past.miss} bushels in a typical county, against ${past.miss_trend} for the trend.${S.crop === 'soybean' ? ' Soybeans are the less certain of the two crops.' : ''}`}));
+  const code = c.fips.slice(0, 2), state = stateNames.get(code), [model, survey, mix] = O.crops[S.crop].states[code] ?? [], final = states[code]?.[S.crop + '_yield'];
+  if (model) box.push(el('p', {className: 'fine', textContent: `Across ${state} the model averages ${model.toFixed(0)} bushels.` +
+    (mix ? ` USDA's ${O.survey} forecast was ${survey.toFixed(0)}, and the weighted average of the two is ${mix.toFixed(0)}, the mix that has missed least.` : '') +
+    (final && A.state_yield_year === O.year ? ` USDA's November forecast is ${final}.` : '')}));
+  if (past.weak?.includes(code)) box.push(el('p', {className: 'fine', textContent: `Be careful here: in past seasons the model did no better than the trend in ${state}.`}));
+  box.push(el('p', {className: 'fine', textContent: `Tested on ${O.test}: it beat the trend in ${past.won} of ${past.seasons} seasons. Half of all county forecasts missed by less than ${past.median_miss} bushels, against ${past.median_miss_trend} for the trend.${S.crop === 'soybean' ? ' Soybeans are the less certain of the two crops.' : ''}`}));
   return box;
 }
 // Counties weighted by how much of the crop they plant.
 function outlookMean(list) {
   const rows = list.map(c => ({w: c[S.crop + '_acres'], f: forecast(c)})).filter(r => r.f && r.w);
   const w = d3.sum(rows, r => r.w);
-  return rows.length && Object.fromEntries(['trend', 'forecast', ...DRIVERS.map(d => d[0])].map(k => [k, d3.sum(rows, r => r.w * r.f[k]) / w]));
+  return rows.length && Object.fromEntries(['trend', 'forecast', ...drivers().map(d => d[0])].map(k => [k, d3.sum(rows, r => r.w * r.f[k]) / w]));
 }
 function outlookHeadline() {
   const st = S.view === 'state' ? S.sel.slice(0, 2) : null, t = outlookMean([...counties.values()].filter(c => !st || c.fips.startsWith(st)));
   const where = st ? stateNames.get(st) + ' ' : '';
   if (!t) return `No ${O.year ?? ''} ${where}${S.crop} outlook`;
-  const pct = (t.forecast / t.trend - 1) * 100, top = d3.greatest(DRIVERS.slice(1), d => Math.abs(t[d[0]]));
+  const pct = (t.forecast / t.trend - 1) * 100, top = d3.greatest(drivers().slice(1), d => Math.abs(t[d[0]]));
   const size = Math.abs(pct) < 1 ? 'on trend' : `${Math.abs(pct).toFixed(0)}% ${pct < 0 ? 'below' : 'above'} trend`;
-  const why = Math.abs(t[top[0]]) < .5 ? '' : t[top[0]] * pct > 0 && Math.abs(pct) >= 1 ? `, mostly because of ${top[1].toLowerCase()}` : `, with ${top[1].toLowerCase()} ${t[top[0]] < 0 ? 'holding it back' : 'helping'} most`;
+  const why = Math.abs(t[top[0]]) < .5 ? '' : t[top[0]] * pct > 0 && Math.abs(pct) >= 1 ? `, mostly because of ${lower(top[1])}` : `, with ${lower(top[1])} ${t[top[0]] < 0 ? 'holding it back' : 'helping'} most`;
   if (S.cause !== 'all') {
     const d = DRIVERS.find(d => d[0] === S.cause), v = t[d[0]] / t.trend * 100;
-    const name = d[0] === 'ratings' ? 'Crop ratings' : d[1];
+    if (v == null || isNaN(v)) return `USDA's first survey comes out in August`;
+    const name = d[1];
     return Math.abs(v) < .5 ? `${name} made little difference to ${where}${cropName()} in ${O.year}` : `${name} ${v < 0 ? 'took' : 'added'} ${Math.abs(v).toFixed(1)}% ${v < 0 ? 'off' : 'to'} ${where}${cropName()} yields in ${O.year}`;
   }
   return `${O.year} ${where}${cropName()} ${S.crop === 'corn' ? 'looks' : 'look'} ${size}${S.crop === 'corn' ? why : why.replace('holding it', 'holding them')}`;

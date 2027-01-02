@@ -18,11 +18,11 @@ To run it locally:
 To rebuild one part by hand: `python -m pipeline.reference --only soil` (needs `rasterio` and `xlrd`).
 
 ## Yield outlook
-`outlook.py` forecasts county yields from weather, drought, state crop ratings and soil, and splits each forecast into
-what every source adds or takes away. It retrains when a new month is complete, so a season's first corn forecast comes
-in early August with July's weather and its first soybean forecast in early September, when testing says each one works. NOAA can take a few days to finish a month;
-until then the last forecast stays. A crop is shown only in months where the model beat the trend in past seasons, listed
-in `data/reference/outlook_skill.json`. After changing the model, rerun `python research/outlook_backtest.py`.
+`outlook.py` forecasts county yields with the saved models in `models/` and splits each forecast into what every source adds or takes
+away. Nothing is trained during a season. When a new month is complete it downloads that month's weather, drought, ratings, soil moisture and
+USDA forecasts, so a season's first corn forecast comes in early August and its first soybean forecast in early September. NOAA can take a few
+days to finish a month; until then the last forecast stays. A crop is shown only in months where its model beat the trend in past seasons
+(`data/reference/outlook_skill.json`). `train.py` makes the models once a year: see `models/README.md`.
 
 ## Secrets
 `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` (Copernicus) and `USDA_API_KEY` (NASS). A feed that fails keeps its last value.
