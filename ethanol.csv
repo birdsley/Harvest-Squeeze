@@ -1,0 +1,190 @@
+state,company,city,capacity,lat,lon
+NY,Western New York Energy LLC,Medina,62.0,43.219742,-78.387874
+PA,Pennsylvania Grain Processing LLC,Clearfield,128.0,41.021498,-78.439398
+IL,Adkins Energy LLC,Lena,60.0,42.378511,-89.821665
+IL,ADM,Decatur,375.0,39.855983,-88.933746
+IL,Alto ICP LLC,Pekin,82.0,40.568757,-89.625115
+IL,Alto Pekin LLC Dry Mill,Pekin,63.0,40.568757,-89.625115
+IL,Alto Pekin LLC Wet Mill,Pekin,100.0,40.568757,-89.625115
+IL,Big River Resources Galva LLC,Galva,140.0,41.168966,-90.037369
+IL,Biourja Renewables LLC,Peoria,61.0,40.751645,-89.617205
+IL,Crysalis Biosciences Inc.,Sauget,57.0,38.584857,-90.151114
+IL,Green Plains Madison LLC,Madison,100.0,38.686289,-90.10179
+IL,Illinois River Energy LLC,Rochelle,138.0,41.919778,-89.062264
+IL,Lincolnland Agri-Energy LLC,Palestine,68.0,39.001621,-87.612584
+IL,Marquis Energy LLC,Hennepin,400.0,41.250527,-89.314094
+IL,One Earth Energy LLC,Gibson City,150.0,40.466831,-88.379205
+IL,Patriot Renewable Fuels LLC,Annawan,130.0,41.396318,-89.89067
+IN,Cardinal Ethanol LLC,Union City,136.0,40.199321,-84.820643
+IN,Central Indiana Ethanol,Marion,50.0,40.549986,-85.66042
+IN,Grain Processing Corp,Washington,36.72,38.658226,-87.160361
+IN,Green Plains Mount Vernon LLC,Mount Vernon,135.0,37.936988,-87.895861
+IN,Iroquois Bio-Energy Co LLC,Rensselaer,65.0,40.950515,-87.153295
+IN,Poet Biorefining-Alexandria LLC,Alexandria,90.0,40.262964,-85.673683
+IN,Poet Biorefining-Cloverdale,Cloverdale,88.0,39.521221,-86.798689
+IN,Poet Biorefining-North Manchester,North Manchester,90.0,41.004301,-85.775621
+IN,Poet Biorefining-Portland LLC,Portland,90.0,40.437662,-84.983485
+IN,Poet Biorefining-Shelbyville,Shelbyville,94.0,39.546597,-85.776841
+IN,South Bend Ethanol LLC,South Bend,100.0,41.676643,-86.268809
+IN,The Andersons Marathon Holdings LLC,Logansport,140.0,40.748067,-86.354722
+IN,Valero Renewable Fuels LLC,Linden,140.0,40.188997,-86.902302
+IN,Valero Renewable Fuels LLC,Mt Vernon,100.0,37.936988,-87.895861
+IN,Valero Renewable Fuels LLC,Bluffton,140.0,40.743479,-85.172111
+IA,Absolute Energy,St Ansgar,130.0,43.379893,-92.917791
+IA,ADM Cedar Rapids IA Wet Mill,Cedar Rapids,240.0,41.964226,-91.679164
+IA,ADM Clinton IA,Clinton,237.0,41.842365,-90.242816
+IA,Big River Resources West Burlington LLC,West Burlington,130.0,40.821628,-91.175475
+IA,Big River United Energy LLC,Dyersville,140.0,42.48241,-91.116615
+IA,Cargill Inc.,Eddyville,71.0,41.159335,-92.630333
+IA,Cargill Inc.,Ft Dodge,130.0,42.509863,-94.175675
+IA,Corn LP,Goldfield,80.0,42.735623,-93.917906
+IA,Elite Octane LLC,Atlantic,175.0,41.392994,-95.021881
+IA,Golden Grain Energy LLC,Mason City,140.0,43.147762,-93.200403
+IA,Grain Processing Corp,Muscatine,82.5,41.419361,-91.067286
+IA,Green Plains Shenandoah LLC,Shenandoah,100.0,40.758206,-95.372068
+IA,Green Plains Superior,Superior,68.5,43.433646,-94.946634
+IA,Homeland Energy Solutions LLC,Lawler,207.0,43.071919,-92.152813
+IA,Lincolnway Energy LLC,Nevada,90.0,42.018078,-93.469303
+IA,Little Sioux Corn Processors LLLP,Marcus,165.0,42.822401,-95.806842
+IA,Louis Dreyfus Co.,Grand Junction,121.6,42.032994,-94.236952
+IA,Plymouth Energy LLC,Merrill,70.0,42.720432,-96.251928
+IA,Poet Biorefining-Arthur LLC,Arthur,132.0,42.335353,-95.346906
+IA,Poet Biorefinning-Ashton LLC,Ashton,68.0,43.309432,-95.790832
+IA,Poet Biorefining-Coon Rapids,Coon Rapids,65.0,41.874705,-94.678452
+IA,Poet Biorefining-Corning LLC,Corning,90.0,40.992369,-94.738794
+IA,Poet Biorefining-Fairbank,Fairbank,132.0,42.640139,-92.047788
+IA,Poet Biorefining-Gowrie LLC,Gowrie,90.0,42.277932,-94.289735
+IA,Poet Biorefining-Hanlontown LLC,Hanlontown,80.0,43.280934,-93.378907
+IA,Poet Biorefining-Iowa Falls LLC,Iowa Falls,112.0,42.51917,-93.267284
+IA,Poet Biorefining-Menlo,Menlo,132.0,41.522126,-94.403754
+IA,Poet Biorefining-Shell Rock LLC,Shell Rock,128.0,42.716862,-92.583081
+IA,Poet Biorefining-Emmetsburg LLC,Emmetsburg,68.0,43.114798,-94.679579
+IA,Quad County Corn Processors Coop,Galva,38.0,42.505659,-95.418037
+IA,Siouxland Energy Cooperative,Sioux Center,65.0,43.076063,-96.171151
+IA,Southwest Iowa Renewable,Council Bluffs,147.0,41.236147,-95.853393
+IA,The Andersons Marathon Holdings LLC,Denison,62.0,42.015886,-95.352404
+IA,Valero Renewable Fuels LLC,Charles City,165.0,43.062245,-92.671492
+IA,Valero Renewable Fuels LLC,Albert City,140.0,42.781602,-94.949139
+IA,Valero Renewable Fuels LLC,Ft Dodge,150.0,42.509863,-94.175675
+IA,Valero Renewable Fuels LLC,Hartley,150.0,43.179058,-95.476755
+IA,Valero Renewable Fuels LLC,Lakota,110.0,43.378647,-94.096303
+IA,VCP Corn Processing,Cedar Rapids,300.0,41.964226,-91.679164
+IA,Verbio North America LLC,Nevada,60.0,42.018078,-93.469303
+KS,Amber Wave,Phillipsburg,50.0,39.751215,-99.320973
+KS,Arkalon Ethanol LLC,Liberal,121.0,37.046108,-100.927706
+KS,Bonanza Bioenergy LLC,Garden City,73.5,37.975876,-100.850884
+KS,Cardinal Colwich LLC,Colwich,70.0,37.78181,-97.536277
+KS,East Kansas Agri-Energy LLC,Garnett,48.0,38.285873,-95.241231
+KS,Kansas Ethanol LLC,Lyons,80.0,38.346138,-98.204672
+KS,MGP Ingredients Inc,Atchison,6.0,39.562552,-95.136611
+KS,Nesika Energy LLC,Scandia,12.0,39.796886,-97.784001
+KS,Pratt Energy LLC,Pratt,55.0,37.698576,-98.765936
+KS,Purefield Ingredients LLC,Russell,55.0,38.887455,-98.851392
+KS,Reeve Agri Energy Inc,Garden City,20.0,37.975876,-100.850884
+KS,Western Plains Energy LLC,Oakley,52.0,39.123486,-100.845153
+KY,Commonwealth Agri-Energy,Hopkinsville,49.0,36.839284,-87.473544
+KY,Parallel Products Inc.,Louisville,5.5,38.224692,-85.741067
+MI,Carbon Green Bioenergy LLC,Lake Odessa,59.0,42.78292,-85.137538
+MI,Marysville Ethanol LLC,Marysville,60.0,42.908473,-82.480956
+MI,Poet Biorefining-Caro,Caro,80.0,43.489303,-83.401744
+MI,The Andersons Marathon Holdings LLC,Albion,147.0,42.247855,-84.759191
+MN,ADM,Marshall,48.0,44.449061,-95.789201
+MN,Al-Corn Clean Fuel,Claremont,130.0,44.044914,-92.99722
+MN,Bushmills Ethanol Inc.,Atwater,90.0,45.135492,-94.776877
+MN,Chippewa Valley Ethanol Co LLLP,Benson,50.0,45.315182,-95.60537
+MN,Denco II LLC,Morris,30.0,45.585879,-95.905406
+MN,Granite Falls Energy LLC,Granite Falls,63.0,44.807268,-95.542338
+MN,Green Plains Fairmont LLC,Fairmont,122.9,43.644789,-94.464015
+MN,Green Plains Otter Tail LLC,Fergus Falls,66.6,46.286114,-96.075796
+MN,Greenfield Global Corn Plus LLC,Fairibault,43.0,44.301116,-93.276793
+MN,Guardian Energy LLC,Janesville,164.0,44.119846,-93.709698
+MN,Heartland Corn Products,Winthrop,151.0,44.542254,-94.360013
+MN,Heron Lake Bioenergy LLC,Heron Lake,70.0,43.798059,-95.319778
+MN,Highwater Ethanol LLC,Lamberton,72.0,44.230644,-95.2676
+MN,Poet Biorefining-Bingham Lake LLC,Bringham Lake,35.0,43.909189,-95.044663
+MN,Poet Biorefining--Glenville LLC,Albert Lea,48.0,43.654293,-93.364148
+MN,Poet Biorefining--Lake Crystal LLC,Lake Crystal,68.0,44.105765,-94.22205
+MN,Poet Biorefining--Preston LLC,Preston,55.0,43.672567,-92.082802
+MN,Valero Renewable Fuels LLC,Welcome,150.0,43.666246,-94.607302
+MO,Golden Triangle Energy LLC,Craig,21.0,40.192383,-95.374257
+MO,ICM Biofuels LLC,Saint Joseph,50.0,39.75946,-94.821143
+MO,Mid-Missouri Energy LLC,Malta Bend,66.0,39.193986,-93.3635
+MO,Poet Biorefining-Laddonia LLC,Laddonia,80.0,39.242798,-91.642566
+MO,Poet Biorefining-Macon LLC,Macon,55.0,39.74223,-92.470551
+MO,Show Me Ethanol,Carrollton,65.5,39.363642,-93.49506
+NE,ADM Columbus Wet Mill,Columbus,100.0,41.437087,-97.358615
+NE,Bridgeport Ethanol LLC,Bridgeport,60.0,41.664707,-103.097142
+NE,Cargill Inc.,Blair,210.0,41.538287,-96.136982
+NE,Chief Ethanol Fuels Inc.,Hastings,70.0,40.596264,-98.39032
+NE,Chief Ethanol Fuels Inc.,Lexington,52.0,40.777453,-99.746755
+NE,CIE Norfolk GNS LLC,Norfolk,60.0,42.028216,-97.427807
+NE,E Energy Adams LLC,Adams,101.0,40.459011,-96.507363
+NE,Green Plains Central City LLC,Central City,135.0,41.113043,-98.000335
+NE,Green Plains Wood River LLC,Wood River,123.9,40.819797,-98.604355
+NE,Green Plains York LLC,York,60.0,40.869389,-97.592739
+NE,Green America Biofuels Ord LLC,Ord,68.0,41.60232,-98.918999
+NE,Husker Ag LLC,Plainview,109.0,42.353346,-97.787145
+NE,Kaapa Ethanol LLC,Minden,87.0,40.498187,-98.967003
+NE,Kaapa Ethanol Ravenna LLC,Ravenna,138.0,41.029341,-98.898191
+NE,Kaapa Partners Aurora LLC,Aurora,109.5,40.863867,-98.006966
+NE,Mid America Agri Products LLC,Madrid,50.0,40.852426,-101.527891
+NE,Midwest Renewable Energy LLC,Sutherland,28.0,41.16013,-101.122671
+NE,Nebraska Corn Processing LLC,Cambridge,54.0,40.284302,-100.1658
+NE,Poet Biorefining-Fairmont,Fairmont,128.0,40.633554,-97.584954
+NE,Sandhills Renewable Energy LLC,Atkinson,52.5,42.530868,-98.974728
+NE,Siouxland Ethanol  LLC,Jackson,100.0,42.448167,-96.571302
+NE,Trenton Agri Products LLC,Trenton,55.0,40.174733,-101.013573
+NE,Valero Renewable Fuels,Albion,140.0,41.687988,-97.999694
+NE,VCP Corn Processing,Columbus,313.0,41.437087,-97.358615
+ND,Blue Flint Ethanol LLC,Underwood,75.7,47.456385,-101.141217
+ND,Dakota Spirit Agenergy,Spiritwood,80.0,46.934282,-98.493296
+ND,Hankinson Renewable Energy LLC,Hankinson,157.4,46.074053,-96.891028
+ND,Red Trail Energy LLC,Richardton,70.0,46.884816,-102.339088
+ND,Tharaldson Ethanol,Casselton,165.0,46.896365,-97.212604
+OH,CE Acquisitions Co LLC,Coshocton,50.0,40.261752,-81.847292
+OH,Guardian Lima LLC,Lima,84.0,40.740679,-84.112091
+OH,Poet Biorefining-Fostoria LLC,Fostoria,90.0,41.159845,-83.411532
+OH,Poet Biorefining-Leipsic LLC,Leipsic,90.0,41.113092,-83.967628
+OH,Poet Biorefining-Marion,Marion,162.0,40.596746,-83.123185
+OH,The Andersons Marathon Holdings LLC,Greenville,154.0,40.104149,-84.621322
+OH,Valero Renewable Fuels LLC,Bloomingburg,140.0,39.607929,-83.395286
+SD,Dakota Ethanol LLC,Wentworth,100.0,43.996945,-96.964546
+SD,Glacial Lakes Energy,Watertown,148.0,44.909188,-97.155685
+SD,Glacial Lakes Energy,Mina,162.0,45.454528,-98.73919
+SD,Hub City Energy LLC,Aberdeen,70.0,45.46515,-98.469782
+SD,Huron Energy LLC,Huron,60.0,44.362341,-98.209571
+SD,Nugen Energy LLC,Marion,150.0,43.423571,-97.260549
+SD,Poet Biorefining- Big Stone LLC,Big Stone,105.0,45.281727,-96.519132
+SD,Poet Biorefining- Chancellor LLC,Chancellor,125.0,43.371841,-96.987271
+SD,Poet Biorefining- Groton LLC,Groton,68.0,45.451677,-98.100076
+SD,Poet Biorefining- Hudson,Hudson,80.0,43.130109,-96.455619
+SD,Poet Biorefining- Mitchell LLC,Mitchell,86.0,43.728131,-98.041365
+SD,Poet Research Center,Scotland,12.0,43.148189,-97.719838
+SD,Red River Energy LLC,Rosholt,36.0,45.866192,-96.731776
+SD,Redfield Energy LLC,Redfield,65.0,44.873315,-98.519214
+SD,Ringneck Energy & Feed LLC,Onida,100.0,44.704872,-100.067506
+SD,Valero Renewable Fuels LLC,Aurora,150.0,44.282564,-96.682833
+TN,Dynamic Recycling LLC,Bristol,4.0,36.558549,-82.217001
+TN,Green Plains Obion LLC,Obion,135.0,36.261676,-89.182371
+TN,Tate & Lyle,Loudon,110.0,35.737244,-84.362102
+WI,Ace Ethanol LLC,Stanley,52.0,44.959474,-90.947958
+WI,Aztalan Bio LLC,Jefferson,106.0,43.003955,-88.808473
+WI,Badger State Ethanol LLC,Monroe,97.0,42.603432,-89.636505
+WI,Big River Resources Boyceville LLC,Boyceville,70.0,45.042815,-92.038473
+WI,Didion Ethanol LLC,Johnson Creek,54.0,43.079053,-88.771069
+WI,Fox River Valley Ethanol LLC,Oshkosh,64.0,44.023168,-88.56226
+WI,United Energy Necedah LLC,Necedah,106.0,44.022091,-90.075051
+WI,United Ethanol LLC,Milton,61.0,42.774675,-88.939991
+WI,United Wisconsin Grain Producers LLC,Friesland,71.0,43.587632,-89.06555
+TX,Hereford Ethanol Partners LP,Hereford,120.0,34.822603,-102.400163
+TX,HET Levelland LLC,Levelland,50.274,33.581547,-102.364117
+TX,Plainview Bioenergy LLC,Plainview,130.0,34.191118,-101.7235
+TX,White Energy Hereford LLC,Hereford,130.0,34.822603,-102.400163
+CO,Front Range Energy LLC,Windsor,46.0,40.478187,-104.91526
+CO,Sterling Ethanol LLC,Sterling,60.0,40.620487,-103.192582
+CO,Yuma Ethanol LLC,Yuma,60.0,40.122511,-102.715636
+ID,Alto Magic Valley Ethanol,Burley,60.0,42.537439,-113.791288
+CA,Aemetis Advanced Fuels Keys Inc,Ceres,70.0,37.598762,-120.968047
+CA,Calgren Renewable Fuels LLC,Pixley,55.0,35.976823,-119.30019
+CA,Parallel Products,Rancho Cucamonga,3.0,34.130306,-117.566067
+OR,Alto Columbia LLC,Boardman,40.0,45.836497,-119.692866
