@@ -101,11 +101,12 @@ def summary(q: pd.DataFrame, crop: str, cut: int) -> dict:
          "median_miss": miss1.abs().median(), "median_miss_trend": miss0.abs().median(), "rmse": (w * miss1 ** 2).sum() / len(t), "rmse_trend": (w * miss0 ** 2).sum() / len(t),
          "low": low, "high": high, "coverage": np.mean(inside), "worst_coverage": min(inside), "mix": None}
     d["rmse"], d["rmse_trend"] = d["rmse"] ** .5, d["rmse_trend"] ** .5
+    d["by_season"] = [[int(y), *v] for y, v in zip(t.index, (t[["b", "a"]] ** .5).round(1).to_numpy().tolist())]      # year, model, trend
     if cut in o.SURVEY:
         past = pd.concat([g.assign(mix=(v := mix_weight(r[r["year"] != y])) * g["model"] + (1 - v) * g["usda"]) for y, g in r.groupby("year")]).dropna(subset=["usda", "final"])
         sw = past["bu"] / past.groupby("year")["bu"].transform("sum") / past["year"].nunique()
         rm = lambda c: float((sw * (past[c] - past["final"]) ** 2).sum() ** .5)
-        d |= {"mix": mix_weight(r), "state_rmse": rm("model"), "state_rmse_usda": rm("usda"), "state_rmse_mix": rm("mix")}
+        d |= {"mix": mix_weight(r), "state_rmse": rm("model"), "state_rmse_usda": rm("usda"), "state_rmse_mix": rm("mix"), "state_rmse_trend": rm("trend")}
     g = pd.DataFrame({"a": miss0 ** 2, "b": miss1 ** 2}).groupby(q["st"]).agg(a=("a", "sum"), b=("b", "sum"), n=("a", "size"))
     d["weak"] = list(g.index[(g["b"] >= g["a"]) & (g["n"] >= 30)])         # states where the model did no better than the trend
     return {a: (round(float(v), 3 if a.startswith(("skill", "cov", "worst", "mix")) else 1) if isinstance(v, float) else v) for a, v in d.items()}
