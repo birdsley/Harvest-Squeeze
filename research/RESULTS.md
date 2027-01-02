@@ -52,7 +52,7 @@ neighbouring fields. Crop ratings are by state. Counties USDA stops publishing d
 ## The published outlook
 The site uses the longer-history version without satellite data: the mean of the ridge model and boosted trees, trained
 from 2000 (`pipeline/outlook.py`). Backtest of exactly that model on 2010 to 2025, each season predicted from earlier
-ones only (`research/outlook_backtest.py`). Averaging the two models was chosen after the main test, so read these as
+ones only (`pipeline/train.py`). Averaging the two models was chosen after the main test, so read these as
 a check of the published model and not as a fresh pre-registered result.
 
 | Crop | Data through | Error removed vs trend (90% interval) | Seasons won | Trend miss, bu | Model miss, bu | Shown |

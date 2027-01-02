@@ -1,0 +1,96 @@
+{
+ "version": 2,
+ "trained": "2005 to 2025",
+ "saved": "2027-01-02",
+ "packages": {
+  "scikit-learn": "1.9.1",
+  "joblib": "1.6.0",
+  "numpy": "2.5.3"
+ },
+ "models": {
+  "corn_07": {
+   "features": 42,
+   "rows": 25992,
+   "counties": 1805,
+   "penalty": 1000,
+   "kb": 194,
+   "seconds": {
+    "build table": 17.6,
+    "ridge": 0.04,
+    "trees": 5.89,
+    "load and predict": 0.04,
+    "backtest": 80.0
+   }
+  },
+  "corn_08": {
+   "features": 51,
+   "rows": 25992,
+   "counties": 1805,
+   "penalty": 1000,
+   "kb": 205,
+   "seconds": {
+    "build table": 24.5,
+    "ridge": 0.05,
+    "trees": 7.23,
+    "load and predict": 0.04,
+    "backtest": 102.6
+   }
+  },
+  "corn_09": {
+   "features": 58,
+   "rows": 25992,
+   "counties": 1805,
+   "penalty": 1000,
+   "kb": 213,
+   "seconds": {
+    "build table": 29.6,
+    "ridge": 0.06,
+    "trees": 10.4,
+    "load and predict": 0.04,
+    "backtest": 121.7
+   }
+  },
+  "soybean_07": {
+   "features": 38,
+   "rows": 23805,
+   "counties": 1602,
+   "penalty": 10000,
+   "kb": 189,
+   "seconds": {
+    "build table": 19.6,
+    "ridge": 0.03,
+    "trees": 5.75,
+    "load and predict": 0.04,
+    "backtest": 83.4
+   }
+  },
+  "soybean_08": {
+   "features": 47,
+   "rows": 23805,
+   "counties": 1602,
+   "penalty": 1000,
+   "kb": 201,
+   "seconds": {
+    "build table": 43.1,
+    "ridge": 0.06,
+    "trees": 7.36,
+    "load and predict": 0.05,
+    "backtest": 104.1
+   }
+  },
+  "soybean_09": {
+   "features": 54,
+   "rows": 23812,
+   "counties": 1602,
+   "penalty": 10000,
+   "kb": 209,
+   "seconds": {
+    "build table": 31.0,
+    "ridge": 0.06,
+    "trees": 8.91,
+    "load and predict": 0.04,
+    "backtest": 120.2
+   }
+  }
+ }
+}
